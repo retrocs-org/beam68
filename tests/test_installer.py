@@ -351,3 +351,13 @@ assert fresh_config.index('(P_CLEAR_SESSION_CONFIG)') < fresh_config.index('(set
 remove_config = script.split('(set #stage "Removing live settings files")', 1)[1]
 assert remove_config.index('(P_CLEAR_SESSION_CONFIG)') < remove_config.index('(run "C:Delete ENVARC:Beam68 ALL QUIET FORCE")')
 print("Fresh install and remove-settings uninstall clear overriding temporary configuration: PASS")
+
+# Detection runs only when creating saved settings, for every user level.
+assert '(set #new-notification-defaults (= (exists "ENVARC:Beam68/Beam68.cfg" (noreq)) 0))' in script
+assert '(if #new-notification-defaults (P_NOTIFICATION_DEFAULTS))' in script
+assert 'NOTIFICATIONDEFAULTS ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg' in script
+shell=(root/'scripts/Install-Beam68').read_text()
+assert 'Set Beam68InitNotifications NO' in shell and 'Set Beam68InitNotifications YES' in shell
+assert 'IF "$Beam68InitNotifications" EQ "YES"' in shell
+assert 'NOTIFICATIONDEFAULTS ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg' in shell
+print('Notification install default: initialize new settings only; preserve retained choices: PASS')

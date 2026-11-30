@@ -22,8 +22,8 @@ build/Beam68PerformanceQA: tests/native/performance_qa.c src/rexx_sequence.c src
 Beam68Prefs: src/prefs.c src/launcher_ui.c src/search_scope.c src/hotkey_capture.c src/plugin_catalog.c src/plugin_diagnostics.c src/plugin_health.c src/favorites.c src/aliases.c src/wb_drop.c src/appearance.c src/theme_file.c src/dos_compat.c src/stack_guard.c src/startup_error.c src/plugin_package.c src/plugin_install.c src/preset.c src/catalogue.c src/catalogue_window.c src/beam68prefs_strings.c $(COMMON) include/beam.h include/control.h include/hotkey_capture.h include/plugin_catalog.h include/plugin_diagnostics.h include/plugin_health.h include/aliases.h include/wb_drop.h include/appearance.h include/theme_file.h include/dos_compat.h include/stack_guard.h include/plugin_package.h include/plugin_install.h include/prefs_locale.h include/beam68prefs_strings.h Plugins/AmiHASS/client.c
 	$(CC) $(CFLAGS) $(INC) -o $@ src/prefs.c src/launcher_ui.c src/search_scope.c src/hotkey_capture.c src/plugin_catalog.c src/plugin_diagnostics.c src/plugin_health.c src/favorites.c src/aliases.c src/wb_drop.c src/appearance.c src/theme_file.c src/dos_compat.c src/stack_guard.c src/startup_error.c src/plugin_package.c src/plugin_install.c src/preset.c src/catalogue.c src/catalogue_window.c src/beam68prefs_strings.c $(COMMON) Plugins/AmiHASS/client.c
 
-Beam68Ctl: src/ctl.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c include/control.h
-	$(CC) $(CFLAGS) $(INC) -o $@ src/ctl.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c src/locale_support.c src/beam68_strings.c
+Beam68Ctl: include/install_notifications.h src/aminotis_sdk/aminotis.h src/ctl.c src/install_notifications.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c include/control.h
+	$(CC) $(CFLAGS) $(INC) -o $@ src/ctl.c src/install_notifications.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c src/locale_support.c src/beam68_strings.c
 
 CreateIcons: scripts/create_icons.c
 	$(CC) $(CFLAGS) $(INC) -o $@ scripts/create_icons.c
@@ -82,6 +82,9 @@ check-toolchain:
 	CC=$(CC) sh scripts/check-toolchain.sh
 
 host-test:
+	@mkdir -p build
+	$(HOST_CC) -std=gnu99 -O2 -Wall -Wextra -Werror -Iinclude -o build/test_install_notifications tests/test_install_notifications.c src/install_notifications.c
+	./build/test_install_notifications
 	@mkdir -p build
 	$(HOST_CC) -std=c99 -O2 -Wall -Wextra -Werror -Iinclude -o build/test_clipboard_history tests/test_clipboard_history.c src/clipboard_history.c
 	./build/test_clipboard_history

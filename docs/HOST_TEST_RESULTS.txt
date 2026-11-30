@@ -160,3 +160,18 @@ Full host suite: PASS, including 69 release-tool cases (one expected skip),
 source safety, package paths, independent versions, catalogs, eleven Help nodes,
 website 0.7 source metadata and current feature FAQs. Strict native build and
 source/binary provenance: PASS. Report: outputs/testing/0.7-validation/.
+
+30 November 2026 — Unreleased startup refresh fix
+Full host suite: PASS. Identical cache save succeeds with writes and renames
+faulted, keeps the primary bytes unchanged and creates no sidecars. Changed
+cache commit/rollback, corrupt/partial cache recovery and checksum checks pass.
+Strict native build, provenance, translations and source hygiene pass.
+Report: outputs/testing/search-flash-fix-final/host-tests.log
+
+30 November 2026 — Unreleased installer notification defaults
+Full host suite: PASS, including service-present/absent initialization, explicit
+YES/NO preservation, case/whitespace/comments, long lines, missing newline and
+occupied staging/backup protection. GUI and Shell fresh-settings guards and
+review-script isolation pass. Strict native build of 23 binaries and provenance
+verification pass. No bundled plugin implementation changed.
+Report: outputs/testing/auto-notifications-validation/.

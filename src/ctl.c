@@ -8,6 +8,8 @@
 #include <string.h>
 #include "control.h"
 #include "install_check.h"
+#include "install_notifications.h"
+#include "aminotis_sdk/aminotis.h"
 #include "install_update.h"
 #include "stack_guard.h"
 #include "beam.h"
@@ -45,6 +47,15 @@ static int ctl_main(int argc,char **argv)
     ULONG action=0;
     int found,i;
     char version[64];
+    if((argc==3 || argc==4) && is(argv[1],"NOTIFICATIONDEFAULTS")) {
+        int available,ok=1;struct Process *process=(struct Process *)FindTask(NULL);APTR saved=process->pr_WindowPtr;
+        process->pr_WindowPtr=(APTR)-1;
+        Forbid();available=FindPort((STRPTR)AN_PORT)!=NULL;Permit();
+        for(i=2;i<argc && ok;i++)ok=beam_install_notification_default(argv[i],available);
+        process->pr_WindowPtr=saved;
+        if(!ok)PutStr("Could not initialize notification defaults; existing settings are retained.\n");
+        return ok?0:20;
+    }
     if(argc>=3 && (is(argv[1],"BEGINUPDATE") || is(argv[1],"RECOVERUPDATE") || is(argv[1],"COMMITUPDATE") || is(argv[1],"WATCHUPDATE") || is(argv[1],"UPDATEFILE"))) {
         int ok=0;struct Process *process=(struct Process *)FindTask(NULL);APTR saved=process->pr_WindowPtr;
         process->pr_WindowPtr=(APTR)-1;

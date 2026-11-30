@@ -320,6 +320,11 @@ Handlers without notification support, deeper unwatched drawers and external
 plugin indexes may still need F2 for a full rescan. No idle filesystem polling
 is added. Partial/cancelled scans cannot certify an incomplete index cache.
 
+Corrected 0.7 packages: unchanged cache snapshots leave the file untouched, avoiding
+self-triggered refreshes when the installed drawer is indexed. Same-query
+background refreshes retain complete rows; newly typed queries clear old rows,
+and a genuinely removed selection still requires an explicit new choice.
+
 Results keep their selected path or plugin row value across updates. If that
 identity disappears, Enter and the Actions menu are blocked until you explicitly
 select another result or change the query. Updating labels alone does not change
@@ -341,5 +346,7 @@ configured executable or service name; local checks do not contact a server.
 
 Optional AmiNotis integration sends download and manually requested indexing
 results to an already running local protocol-v2 service. Enable AmiNotis
-notifications in the Notifications section; it is off by default and respects
-AmiNotis rules and Do Not Disturb. Automatic scans and cancellations stay quiet.
+notifications in the Notifications section. In the corrected 0.7 installer,
+new settings enable delivery if AmiNotis is already running; otherwise it stays
+off. Updates and kept-settings reinstalls retain the user’s choice. Disable it
+with Use or Save. Delivery respects AmiNotis rules and Do Not Disturb. Automatic scans and cancellations stay quiet.

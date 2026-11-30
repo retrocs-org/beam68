@@ -615,7 +615,8 @@ WHDLoad uses Indexing directories; no separate games directory list is needed.
 @node PREFS_NOTIFICATIONS "Preferences: Notifications"
 @{b}Notifications@{ub}
 
-Enable AmiNotis notifications here. The option is off by default. Requires
+Control AmiNotis notification delivery here. Fresh installation defaults are
+described below; Use applies a choice now and Save also keeps it. Requires
 an already running independent AmiNotis service using the native v2 protocol.
 Download completion/failure and manually requested main-index results are
 sent locally and asynchronously. Automatic scans and cancellations stay quiet.
@@ -882,7 +883,7 @@ files. Normal startup is blocked while the journal is pending. Conflicting
 edits are retained under .b68-cNN names. Do not delete .Beam68Update or its
 backups manually while recovery is pending.
 
-AmiNotis notifications (Notifications section) are off by default. With the
+AmiNotis notifications are controlled in the Notifications section. With the
 independent local protocol-v2 service running, enable them for download results
 and manual indexing results. F2, scan:start, failed-root retry and REINDEX
 notify after the main index walk; automatic scans and cancellations stay quiet.
@@ -891,6 +892,19 @@ the choice now; Save also keeps it. Beam68 never starts the service or waits
 for notification delivery. AmiNotis controls presentation and Do Not Disturb.
 Missing/busy services may drop events; no replay is kept. Notifications can
 contain package names and paths.
+
+
+Corrected 0.7 startup refresh: identical index caches are not rewritten in a
+watched drawer. Same-query refreshes keep the last complete rows visible, and
+selection is checked when ranking finishes. New query text cannot inherit the
+old result's selection. Removed targets still require a fresh selection.
+
+
+Corrected 0.7 installer default: when creating new settings, GUI and Shell install
+detect the running local AmiNotis service. Delivery starts enabled if present,
+disabled otherwise. Retained settings and explicit choices are not overwritten.
+Use or Save in Notifications can turn delivery off; later updates do not enable
+it again. Detection never starts or reconfigures the notification service.
 
 @endnode
 
@@ -905,6 +919,7 @@ contain package names and paths.
 - Send optional download/manual-index results to the local AmiNotis service.
 - Use the dedicated Notifications Preferences section for notification options.
 
-Network plugins and AmiNotis notifications remain optional and off by default.
+Network plugins remain optional and off by default. AmiNotis delivery follows
+the installation default described in the development additions.
 @{"Back to main" link MAIN}
 @endnode

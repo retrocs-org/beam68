@@ -242,11 +242,20 @@ Typing, hiding the window or changing the index invalidates unfinished work.
 The budget is checked between items; filesystem calls and an individual match
 are not forcibly interrupted. Scan timing is checked before each next entry.
 
+For the corrected 0.7 startup refresh, an identical cached snapshot does not
+rewrite files in a watched drawer. Background ranking for the same query keeps
+the previous complete list visible. The selection guard is evaluated against
+completed results, and stale rows are not associated with new query text.
+
 ## Optional AmiNotis notifications
 
 Enable **AmiNotis notifications** in the Notifications section of Preferences
 (or set `AMINOTIS=YES`). Use applies it to the running launcher; Save also
-retains the choice for later sessions. It is off by default.
+retains the choice for later sessions. In the corrected 0.7 installer,
+fresh settings enable delivery when the local AmiNotis service is already
+running, and disable it otherwise. Retained settings and explicit on/off values
+are preserved on updates and reinstalls. Detection happens during installation,
+not on every launch, so disabling delivery stays effective.
 
 With the independent AmiNotis protocol-v2 service already running, Beam68
 sends download completion/failure notifications and the results of explicit

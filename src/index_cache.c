@@ -264,6 +264,46 @@ static int put_line(BPTR f,const char *s)
 {
     return FPuts(f,(STRPTR)s)>=0;
 }
+static int cache_item_line(const struct BeamItem *it,char *line,char *escaped)
+{
+    if (it->kind<BEAM_ITEM_WORKBENCH || it->kind>BEAM_ITEM_KIND_MAX ||
+        it->kind==BEAM_ITEM_ASSIGN ||
+        !it->path || !it->path[0] ||
+        strchr(it->path,'"') || strchr(it->path,'*')) return 0;
+    if(it->kind==BEAM_ITEM_QUERY && ((strncmp(it->path,"QUERY:",6) && strncmp(it->path,"SEARCH:",7)) || !it->title || !it->title[0]))return 0;
+    escape_path(it->path,escaped);
+    sprintf(line,"%d\t%u\t%s",(int)it->kind,(unsigned int)it->root,escaped);
+    if (it->title) {
+        escape_path(it->title,escaped);
+        strcat(line,"\t"); strcat(line,escaped);
+    }
+    strcat(line,"\n");
+    return 1;
+}
+
+/* A watched program drawer may contain this cache. Do not generate a filesystem
+ * change for an identical snapshot: that change otherwise schedules another
+ * scan, which saves another identical cache indefinitely. Compare exact bytes
+ * before opening .new; a checksum alone cannot prove equality. */
+static int cache_unchanged(const struct BeamConfig *c,const struct BeamIndex *x,
+                           const char *path,char *line,char *escaped)
+{
+    BPTR file=Open((STRPTR)path,MODE_OLDFILE);
+    char actual[CACHE_LINE],header[96],extra;
+    unsigned long checksum=5381UL;int i,ok;
+    if(!file)return 0;
+    sprintf(header,CACHE_MAGIC "\t%08lX\t%ld\n",fingerprint(c),(long)x->count);
+    ok=FGets(file,actual,sizeof(actual)) && !strcmp(actual,header);
+    for(i=0;ok && i<x->count;i++) {
+        ok=cache_item_line(&x->items[i],line,escaped) &&
+            FGets(file,actual,sizeof(actual)) && !strcmp(actual,line);
+        if(ok)checksum=hash_item(checksum,&x->items[i]);
+    }
+    sprintf(header,"END\t%08lX\n",checksum);
+    if(ok)ok=FGets(file,actual,sizeof(actual)) && !strcmp(actual,header) && FRead(file,&extra,1,1)==0;
+    if(!Close(file))ok=0;
+    return ok;
+}
 int beam_cache_save(const struct BeamConfig *c,const struct BeamIndex *x,
                     const char *path)
 {
@@ -280,24 +320,14 @@ int beam_cache_save(const struct BeamConfig *c,const struct BeamIndex *x,
     /* Never overwrite unresolved recovery state before a new commit. */
     lock=Lock((STRPTR)old,ACCESS_READ);
     if (lock) { UnLock(lock);return 0; }
+    if(cache_unchanged(c,x,path,line,escaped))return 1;
     f=Open((STRPTR)tmp,MODE_NEWFILE);
     if (!f) return 0;
     sprintf(header,CACHE_MAGIC "\t%08lX\t%ld\n",fingerprint(c),(long)x->count);
     ok=put_line(f,header);
     for (i=0;ok && i<x->count;i++) {
         const struct BeamItem *it=&x->items[i];
-        if (it->kind<BEAM_ITEM_WORKBENCH || it->kind>BEAM_ITEM_KIND_MAX ||
-            it->kind==BEAM_ITEM_ASSIGN ||
-            !it->path || !it->path[0] ||
-            strchr(it->path,'"') || strchr(it->path,'*')) { ok=0; break; }
-        if(it->kind==BEAM_ITEM_QUERY && ((strncmp(it->path,"QUERY:",6) && strncmp(it->path,"SEARCH:",7)) || !it->title || !it->title[0])){ok=0;break;}
-        escape_path(it->path,escaped);
-        sprintf(line,"%d\t%u\t%s",(int)it->kind,(unsigned int)it->root,escaped);
-        if (it->title) {
-            escape_path(it->title,escaped);
-            strcat(line,"\t"); strcat(line,escaped);
-        }
-        strcat(line,"\n");
+        if(!cache_item_line(it,line,escaped)){ok=0;break;}
         ok=put_line(f,line);
         checksum=hash_item(checksum,it);
     }

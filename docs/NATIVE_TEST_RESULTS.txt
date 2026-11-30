@@ -432,3 +432,21 @@ failure rollback passed; the recovered 0.7 launcher started normally.
 Reports: outputs/testing/0.7-release-features-final/ and
 outputs/testing/0.7-release-installer-final/. No physical input or hardware
 certification is implied; AmiNotis checks use a local isolated test service.
+
+30 November 2026 — Unreleased startup refresh fix
+Nine-group native feature suite: PASS. Fresh index with the cache inside a real
+watched drawer reaches idle; a real external file edit still triggers discovery.
+Same-query background matching preserves complete rows without false selection
+loss. A typed header cannot associate old rows with a new query. Removed pending
+selections cannot act on another item, and actual disappearance stays guarded.
+Preferences layouts and existing transfer/notification fixtures continue to pass.
+Report: outputs/testing/search-flash-fix-final/. Published 0.7 remains unchanged.
+
+30 November 2026 — Corrected 0.7 notification installer defaults
+Extended real GUI/Shell Installer lifecycle: PASS. Fresh service-present installs
+enable delivery; saved/session notification off can be applied while the service
+is still present, and GUI/Shell updates retain it. Published original 0.7 upgrade,
+both uninstall modes, kept-settings reinstall, fresh defaults, Intermediate and
+Expert installation, destination preflight and real Shell rollback pass.
+ENV reload during promotion is accepted only for identical staged bytes.
+Report: outputs/testing/auto-notifications-installer-verified/.

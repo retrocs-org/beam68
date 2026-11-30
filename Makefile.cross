@@ -17,8 +17,8 @@ Beam68: src/main.c src/rexx_sequence.c src/matcher.c src/search_rank.c src/searc
 Beam68Prefs: src/prefs.c src/launcher_ui.c src/search_scope.c src/hotkey_capture.c src/plugin_catalog.c src/plugin_diagnostics.c src/plugin_health.c src/favorites.c src/aliases.c src/wb_drop.c src/appearance.c src/theme_file.c src/dos_compat.c src/stack_guard.c src/startup_error.c src/plugin_package.c src/plugin_install.c src/preset.c src/catalogue.c src/catalogue_window.c src/beam68prefs_strings.c $(COMMON) Plugins/AmiHASS/client.c
 	$(VC) $(CFLAGS) $(INC) -o $@ src/prefs.c src/launcher_ui.c src/search_scope.c src/hotkey_capture.c src/plugin_catalog.c src/plugin_diagnostics.c src/plugin_health.c src/favorites.c src/aliases.c src/wb_drop.c src/appearance.c src/theme_file.c src/dos_compat.c src/stack_guard.c src/startup_error.c src/plugin_package.c src/plugin_install.c src/preset.c src/catalogue.c src/catalogue_window.c src/beam68prefs_strings.c $(COMMON) Plugins/AmiHASS/client.c
 
-Beam68Ctl: src/ctl.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c
-	$(VC) $(CFLAGS) $(INC) -o $@ src/ctl.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c src/locale_support.c src/beam68_strings.c
+Beam68Ctl: include/install_notifications.h src/aminotis_sdk/aminotis.h src/ctl.c src/install_notifications.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c
+	$(VC) $(CFLAGS) $(INC) -o $@ src/ctl.c src/install_notifications.c src/install_check.c src/install_update.c src/stack_guard.c src/control.c src/config.c src/appearance.c src/locale_support.c src/beam68_strings.c
 
 CreateIcons: scripts/create_icons.c
 	$(VC) $(CFLAGS) $(INC) -o $@ scripts/create_icons.c

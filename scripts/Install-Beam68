@@ -1153,7 +1153,9 @@ IF "$Beam68Journal" EQ "YES"
 ELSE
 Copy catalogs/svenska/Beam68Plugins.catalog LOCALE:Catalogs/svenska/Beam68Plugins.catalog
 ENDIF
+Set Beam68InitNotifications NO
 IF NOT EXISTS ENVARC:Beam68/Beam68.cfg
+ Set Beam68InitNotifications YES
  IF EXISTS ENVARC:Beam68.cfg
   IF "$Beam68Journal" EQ "YES"
    FailAt 21
@@ -1206,6 +1208,17 @@ IF NOT EXISTS ENV:Beam68/Beam68.cfg
  ELSE
  Copy ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg
  ENDIF
+ENDIF
+IF "$Beam68InitNotifications" EQ "YES"
+ FailAt 21
+ Beam68Ctl NOTIFICATIONDEFAULTS ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg
+ IF WARN
+  IF "$Beam68Journal" EQ "YES"
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  ENDIF
+  Quit 20
+ ENDIF
+ FailAt 5
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/AminetBrowser"
  MakeDir "$Beam68InstallDir/Plugins/AminetBrowser"

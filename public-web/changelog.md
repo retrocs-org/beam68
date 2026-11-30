@@ -4,6 +4,16 @@ Website changes are tracked separately from the application’s CHANGELOG.md in 
 Version headings correspond to the application version documented by the site;
 they do not indicate that the website has been deployed.
 
+## Corrected 0.7 packages — 30 November 2026
+
+### Enhancements
+
+- Explain service-aware notification defaults for new settings and preserving explicit user choices.
+
+### Bugs
+
+- Document the follow-up fix for startup indexing feedback, stable background search rows and selection handling.
+
 ## 0.7
 
 ### Features

@@ -957,3 +957,27 @@ Current development gates: [focused native automation](NATIVE_AUTOMATION.md)
 and [packaged Installer automation](INSTALLER_AUTOMATION.md), including the
 extended matrix for candidates with destination preflight. Keep dated evidence
 separate from historical validation and never overwrite published test inputs.
+
+## Startup cache feedback regression
+
+Use a fresh disposable configuration with indexing roots containing the installed
+Beam68 drawer and index caching enabled. Open the launcher and type a query.
+Initial indexing must settle; identical cache saves must not keep scheduling
+new scans. Completed rows stay visible during same-query refreshes. Create a
+real matching file and verify automatic discovery still occurs and settles.
+Typing another query must not display a false selection-disappeared guard.
+Remove the actual selected file and verify Enter cannot act on a replacement
+row while matching is pending; the completed result requires a fresh selection.
+The native feature fixture exercises this with a watched private cache drawer.
+
+## Installer notification defaults
+
+- With no saved settings, install while the local AmiNotis service is present:
+  saved and live notification delivery should start enabled. With no service,
+  both should start disabled.
+- Turn off AmiNotis notifications in Preferences and apply/save. Keep the
+  service running, update or reinstall with kept settings, and confirm the
+  saved off choice remains off.
+- Preserve explicit notification values copied from portable settings. Confirm
+  both GUI and Shell installation behave consistently and do not start or
+  reconfigure AmiNotis.

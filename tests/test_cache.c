@@ -65,6 +65,7 @@ static void test_interrupted_recovery(void)
     /* Both repair rename failures leave the valid backup available. */
     for (i=0;i<2;i++) {
         fill();assert(beam_cache_save(&cfg,&items,cache_file));
+        assert(beam_index_set_title(&items,0,"Changed title"));
         assert(beam_cache_save(&cfg,&items,cache_file));
         file_overwrite(host_file,"bad primary\n");
         beam_test_fail_rename(i);
@@ -117,6 +118,21 @@ static void test_save_rollback(void)
     fill();
     assert(beam_cache_save(&cfg,&items,cache_file));
     assert(beam_cache_load(&cfg,&loaded,cache_file) && loaded.count==7);
+}
+
+static void test_unchanged_save(void)
+{
+    FILE *f;char before[4096],after[4096];size_t n,m;
+    fill();assert(beam_cache_save(&cfg,&items,cache_file));remove_backups();
+    f=fopen(host_file,"rb");assert(f);n=fread(before,1,sizeof(before),f);fclose(f);
+    beam_test_fail_writes(0);beam_test_fail_rename(0);
+    assert(beam_cache_save(&cfg,&items,cache_file));
+    beam_test_fail_writes(-1);beam_test_fail_rename(-1);
+    f=fopen(host_file,"rb");assert(f);m=fread(after,1,sizeof(after),f);fclose(f);
+    assert(n==m && !memcmp(before,after,n));
+    f=fopen("build/testsettings/PROGDIR/Beam68.index.bak","rb");assert(!f);
+    f=fopen("build/testsettings/PROGDIR/Beam68.index.new","rb");assert(!f);
+    puts("Unchanged cache: identical primary succeeds without writes, renames or sidecars: PASS");
 }
 
 static void test_transactional_reload(void)
@@ -186,6 +202,7 @@ int main(void)
     assert(!strcmp(loaded.items[0].name,"Ed"));
     test_interrupted_recovery();
     test_save_rollback();
+    test_unchanged_save();
     test_transactional_reload();
     assert(beam_cache_save(&cfg,&items,cache_file));
     cfg.disabled_plugin_count=1;strcpy(cfg.disabled_plugins[0],"PROGDIR:Plugins/WHDLoad/WHDLoad.plugin");

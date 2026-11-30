@@ -4,6 +4,7 @@
 #include "control.h"
 #include "installer_driver.h"
 #include "stack_guard.h"
+#include "../../src/aminotis_sdk/aminotis_wire.h"
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
@@ -197,15 +198,58 @@ static int settings(void)
            !beam_plugin_enabled(&cfg, "PROGDIR:Plugins/AminetBrowser/AminetBrowser.plugin");
 }
 
+static struct MsgPort *notification_fixture;
+static int start_notification_fixture(void)
+{
+    struct MsgPort *existing;
+    Forbid();existing=FindPort((STRPTR)AN_PORT);Permit();
+    if(existing)return 0;
+    notification_fixture=CreateMsgPort();if(!notification_fixture)return 0;
+    notification_fixture->mp_Node.ln_Name=(STRPTR)AN_PORT;
+    Forbid();AddPort(notification_fixture);Permit();return 1;
+}
+static void stop_notification_fixture(void)
+{
+    struct Message *message;
+    if(!notification_fixture)return;
+    Forbid();RemPort(notification_fixture);
+    while((message=GetMsg(notification_fixture))) {
+        struct ANMessage *request=(struct ANMessage *)message;
+        if(message->mn_Length==sizeof(*request) && request->magic==AN_MAGIC && request->version==AN_VERSION) {
+            request->phase=AN_REPLIED;request->response.result=AN_UNAVAILABLE;
+        }
+        if(message->mn_ReplyPort)ReplyMsg(message);
+    }
+    Permit();DeleteMsgPort(notification_fixture);notification_fixture=NULL;
+}
+static int disable_notifications(void)
+{
+    char response[160];
+    beam_config_defaults(&cfg);
+    if(!beam_config_read_active(&cfg))return 0;
+    cfg.aminotis=0;
+    return beam_config_write(&cfg,BEAM_CONFIG_ENVARC) &&
+        beam_config_write(&cfg,BEAM_CONFIG_SESSION) && beam_control_reload(response,sizeof(response))>0;
+}
+static int notifications_enabled(int expected)
+{
+    beam_config_defaults(&cfg);
+    return beam_config_read_active(&cfg) && cfg.aminotis==expected;
+}
+
 static int shell_update_qa(const char *expected)
 {
     BPTR package=Lock((STRPTR)"Builds:New/Beam68",ACCESS_READ),old;
     unsigned long installed,source,guide;int ok=0;LONG result;
     if(!package)return 0;
     old=CurrentDir(package);
+    if(!check(start_notification_fixture(),"Start private service-presence fixture for Shell installation"))goto done;
     if(!check(run("Execute >AutoRun:shell-installer-proof.txt scripts/Install-Beam68")==0 && version(expected),"Shell fresh install starts the packaged version"))goto done;
     if(!check(hash(APP,&installed) && hash("Builds:New/Beam68/Beam68",&source) && installed==source,"Shell install program bytes match the candidate"))goto done;
+    if(!check(notifications_enabled(1),"Fresh Shell installation detects the running notification service"))goto done;
+    if(!check(disable_notifications(),"User can apply and save notification off with the service running"))goto done;
     if(!check(run("Execute >>AutoRun:shell-installer-proof.txt scripts/Install-Beam68")==0 && version(expected) && !exists("SYS:Utilities/Beam68/.Beam68Update"),"Shell update stages and commits before normal operation"))goto done;
+    if(!check(notifications_enabled(0),"Shell update preserves explicit notification off despite service presence"))goto done;
     if(!check(text("SYS:Utilities/Beam68/Beam68.guide","Private rollback sentinel\n") && hash("SYS:Utilities/Beam68/Beam68.guide",&guide),"Seed a changed installed guide before a failed Shell update"))goto done;
     if(!Rename((STRPTR)"Plugins/AminetBrowser/AminetBrowser.guide",(STRPTR)"Plugins/AminetBrowser/AminetBrowser.guide.qa-off"))goto done;
     result=run("Execute >>AutoRun:shell-installer-proof.txt scripts/Install-Beam68");
@@ -215,7 +259,7 @@ static int shell_update_qa(const char *expected)
     if(!check(run("Run >NIL: " APP)==0 && run(CTL " WAITREADY")==0 && version(expected),"Recovered Shell installation starts normally"))goto done;
     ok=1;
 done:
-    CurrentDir(old);UnLock(package);return ok;
+    stop_notification_fixture();CurrentDir(old);UnLock(package);return ok;
 }
 
 static int advanced_qa(const char *expected)
@@ -288,6 +332,7 @@ static int advanced_qa(const char *expected)
         if (!check(exists("SYS:WBStartup/Beam68Start") == driver_autostart,
                    "Advanced autostart choice is honored"))
             return 0;
+        if(!check(notifications_enabled(0),"Fresh advanced installation leaves notifications off without the service"))return 0;
         driver_level = 0;
         driver_autostart = 1;
         if (!check(install("Builds:New/Beam68", "Remove advanced test installation",
@@ -450,6 +495,7 @@ static int qa(int argc, char **argv)
                             "settings, live config and session files"))
             goto finish;
     }
+    if (!check(start_notification_fixture(),"Start private notification service-presence fixture"))goto finish;
     if (!check(install("Builds:New/Beam68", "Final fresh installation", QA_INSTALL) &&
                    version(argv[3]),
                "Fresh reinstall starts current version"))
@@ -462,6 +508,11 @@ static int qa(int argc, char **argv)
     for (i = 0; i < cfg.plugin_file_count; i++)
         if (!check(beam_plugin_enabled(&cfg, cfg.plugin_files[i]) == (i < 6), cfg.plugin_files[i]))
             goto finish;
+    if(!check(notifications_enabled(1),"Fresh GUI installation detects the running notification service"))goto finish;
+    if(!check(disable_notifications(),"User can disable notification delivery while the service remains running"))goto finish;
+    if(!check(install("Builds:New/Beam68","Update with notifications explicitly disabled",QA_INSTALL) && notifications_enabled(0),
+              "GUI update keeps explicit notification off instead of enabling it again"))goto finish;
+    stop_notification_fixture();
     if (!check(run(CTL " QUITWAIT") == 0, "Fresh resident stops cleanly"))
         goto finish;
     if (exists("Builds:extended-qa") && !advanced_qa(argv[3]))
@@ -469,7 +520,7 @@ static int qa(int argc, char **argv)
     fputs("PASS: automated Installer lifecycle completed.\n", proof);
     ok = 1;
 finish:
-    driver_command(QA_STOP, NULL);
+    stop_notification_fixture();driver_command(QA_STOP, NULL);
     fclose(proof);
     return ok ? 0 : 20;
 }

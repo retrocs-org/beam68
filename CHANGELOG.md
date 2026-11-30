@@ -2,6 +2,13 @@
 
 ## 0.7
 
+### Corrected packages — 30 November 2026
+
+- Stop fresh-install indexing loops by leaving an identical on-disk index cache untouched, so its watched drawer does not trigger another cache rewrite.
+- Keep the last complete rows visible during same-query background ranking and defer selection-loss checks until ranking completes.
+- Do not attach old result selections to newly typed text; block actions while a removed row has no valid selection.
+- Fresh GUI and Shell installations detect an already running local AmiNotis service and initialize notification delivery accordingly. Preserve retained settings and explicit on/off choices; Preferences can still disable delivery.
+
 ### Features
 
 - Optionally send download results and manually requested indexing results to the local AmiNotis service using its asynchronous v2 SDK. Keep startup/automatic scans and cancellations quiet; respect AmiNotis notification rules.

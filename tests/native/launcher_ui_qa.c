@@ -7,6 +7,7 @@
 #include <stdio.h>
 static int failures;
 static void search_features_qa(void);
+static void fresh_cache_refresh_qa(void);
 static UWORD qa_qualifier;
 static void check_ui(int ok,const char *name)
 {printf("%s: %s\n",ok?"PASS":"FAIL",name);fflush(stdout);if(!ok)++failures;}
@@ -188,6 +189,7 @@ static void screen_ui(int height,int compact)
        DeleteMsgPort(reply_port);reply_port=NULL;plugin_health_flush_ticks=0;
      }}
     search_features_qa();
+    if(!compact)fresh_cache_refresh_qa();
     CloseWindow(window);window=NULL;CloseScreen(test_screen);
 }
 static int qa_write_file(const char *path)
@@ -359,7 +361,13 @@ static void search_features_qa(void)
         strcpy(query,"Editor");search_items();steps=0;
         while(indexed_search_busy && steps++<100)indexed_search_step();
         check_ui(!indexed_search_busy && result_count==n && !memcmp(baseline,results,(size_t)n*sizeof(int)),"New query replaces unfinished matching without stale rows");
-        strcpy(query,"BatchFixture");search_items();++index_generation;indexed_search_step();
+        render();search_items();
+        check_ui(indexed_search_busy && result_count==n && !selection_lost,"Same-query refresh retains complete rows without a false selection loss");
+        steps=0;while(indexed_search_busy && steps++<100)indexed_search_step();render();
+        strcpy(query,"BatchFixture");search_pending=1;render_parts(BEAM_RENDER_HEADER);
+        check_ui(!strcmp(selection_query,"Editor"),"Typed header cannot label old result selection with the new query");
+        search_items();check_ui(indexed_search_busy && !result_count && !selection_lost,"New query clears obsolete rows without a phantom missing selection");
+        ++index_generation;indexed_search_step();
         check_ui(!indexed_search_busy && !cand_valid,"Index mutation invalidates unfinished candidate bitmap");
         for(j=item_count-1;j>=0;j--)if(strstr(items[j].path,"BatchFixture")){char path[BEAM_MAX_PATH];strcpy(path,items[j].path);beam_index_remove(&beam_index,path,NULL,0);}
         ++index_generation;async_search_enabled=0;strcpy(query,"Editor");search_items();
@@ -394,6 +402,68 @@ static void search_features_qa(void)
     }
     check_ui(beam_favorites_remove(&favorites,record),"Remove only the named QA search after its transaction");beam_favorites_save(&favorites,BEAM_FAVS_ENVARC);
     beam_favorites_save(&favorites,BEAM_FAVS_SESSION);index_query_favorites();
+}
+
+/* A fresh install caches inside a directory that is itself being watched. */
+static int settle_index(int *rescans,int *blanked,int *lost)
+{
+    int ticks,idle=0,had_rows=result_count>0;
+    for(ticks=0;ticks<300 && idle<20;ticks++) {
+        struct IntuiMessage *message;
+        while((message=(struct IntuiMessage *)GetMsg(window->UserPort)))ReplyMsg((struct Message *)message);
+        SetSignal(0,1UL<<window->UserPort->mp_SigBit);
+        notify_drain();
+        if(indexed_search_busy){indexed_search_step();if(!indexed_search_busy)render();}
+        if(scan_active && !indexed_search_busy)scan_step();
+        if(search_pending)render();
+        if(!scan_active && notify_refresh_ticks){notify_refresh_ticks=0;if(notify_scan_next())++*rescans;}
+        if(had_rows && indexed_search_busy && !result_count)++*blanked;
+        if(selection_lost)++*lost;
+        if(result_count)had_rows=1;
+        idle=scan_active || indexed_search_busy || notify_refresh_ticks?0:idle+1;
+        Delay(1);
+    }
+    return idle==20;
+}
+static void fresh_cache_refresh_qa(void)
+{
+    char root[100],drawer[120],path[BEAM_MAX_PATH+12],saved_cache[BEAM_MAX_PATH];BPTR lock=0;
+    int i,rescans=0,blanked=0,lost=0;unsigned long before;
+    for(i=0;i<100;i++){sprintf(root,"T:Beam68FreshCacheQA%02d",i);lock=CreateDir(root);if(lock)break;}
+    check_ui(lock!=0,"Create fresh-install notification fixture");if(!lock)return;UnLock(lock);
+    sprintf(drawer,"%s/Beam68",root);lock=CreateDir(drawer);if(lock)UnLock(lock);
+    for(i=0;i<96;i++){sprintf(path,"%s/Find%03d.txt",root,i);qa_write_file(path);}
+    notify_stop();scan_cancel();beam_index_free(&beam_index);
+    check_ui(beam_index_init(&beam_index,256),"Allocate fresh index fixture");
+    beam_config_defaults(&cfg);cfg.max_items=256;cfg.dir_count=1;strcpy(cfg.dirs[0],root);
+    cfg.plugin_file_count=cfg.disabled_plugin_count=0;cfg.index_files=cfg.index_cache=1;
+    cfg.index_drawers=cfg.scan_icons=cfg.scan_executables=cfg.index_rexx=0;strcpy(cfg.file_patterns,"*.txt");
+    strcpy(saved_cache,index_cache_path);sprintf(index_cache_path,"%s/Beam68.index",drawer);
+    result_count=0;selection_lost=selection_is_item=indexed_published_valid=0;plugin_discovery=-1;
+    strcpy(query,"Find");query_cursor=4;async_search_enabled=1;
+    notify_start();scan_begin(all_roots());search_items();
+    check_ui(settle_index(&rescans,&blanked,&lost),"Fresh indexing with its cache inside a watched drawer reaches idle");
+    check_ui(rescans<=4 && !blanked && !lost && result_count>0,"Cache notifications do not loop, blank published rows or lose selection");
+    before=(unsigned long)rescans;sprintf(path,"%s/FindNew.txt",root);qa_write_file(path);
+    check_ui(settle_index(&rescans,&blanked,&lost) && rescans>(int)before && beam_index_find(&beam_index,path)>=0,"Real filesystem changes still rescan and become searchable");
+    check_ui(rescans<=8 && !blanked && !lost,"Refresh after an external edit settles with stable results");
+    render();
+    if(selected>=0 && selected<result_count) {
+        int target=results[selected],steps=0;
+        DeleteFile((STRPTR)items[target].path);items[target].flags|=BEAM_ITEM_FLAG_STALE;
+        reconcile_scan(1);++index_generation;search_items();
+        check_ui(indexed_search_busy && selected<0,"Removed selected row is withheld while its replacement ranking is pending");
+        strcpy(status,"Selection guard sentinel");action_mode=BEAM_ACTION_COPY;launch_selected();
+        check_ui(!strcmp(status,"Selection guard sentinel"),"Enter with a removed pending selection cannot act on another row");
+        while(indexed_search_busy && steps++<200)indexed_search_step();
+        check_ui(!indexed_search_busy && selection_lost,"A genuinely disappeared selection remains guarded after refresh");
+    }
+    notify_stop();scan_cancel();indexed_search_busy=0;async_search_enabled=0;indexed_published_valid=0;
+    for(i=0;i<96;i++){sprintf(path,"%s/Find%03d.txt",root,i);DeleteFile(path);}
+    sprintf(path,"%s/FindNew.txt",root);DeleteFile(path);
+    DeleteFile(index_cache_path);sprintf(path,"%s.bak",index_cache_path);DeleteFile(path);
+    sprintf(path,"%s.new",index_cache_path);DeleteFile(path);sprintf(path,"%s.old",index_cache_path);DeleteFile(path);
+    DeleteFile(drawer);DeleteFile(root);strcpy(index_cache_path,saved_cache);result_count=0;selection_is_item=selection_lost=0;
 }
 
 static void manual_notifications_qa(void)

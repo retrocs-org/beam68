@@ -309,6 +309,12 @@
   )
 )
 
+; Apply automatic delivery only to newly created settings; retained choices win.
+(procedure P_NOTIFICATION_DEFAULTS
+  (if (<> (run (cat "\"" #ctl "\" >NIL: NOTIFICATIONDEFAULTS ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg")) 0)
+    ((P_RECOVER_UPDATE) (abort #t_update_failed)))
+)
+
 ; ---------------------------------------------------------- install/update
 
 (procedure P_INSTALL
@@ -485,6 +491,7 @@
   (complete 70)
 
   ; -- configuration: written once, afterwards only extended
+  (set #new-notification-defaults (= (exists "ENVARC:Beam68/Beam68.cfg" (noreq)) 0))
   (if (= (exists "ENVARC:Beam68/Beam68.cfg" (noreq)) 0)
     (
       (P_CLEAR_SESSION_CONFIG)
@@ -525,6 +532,7 @@
       (set #src "ENVARC:Beam68/Beam68.cfg") (P_COPY)
     )
   )
+  (if #new-notification-defaults (P_NOTIFICATION_DEFAULTS))
   (if (= (exists "ENVARC:Beam68/Snippets.txt" (noreq)) 0)
     ((set #to "ENVARC:Beam68") (set #src "Snippets.txt") (P_COPY))
   )

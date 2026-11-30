@@ -241,7 +241,8 @@ static int last_clicked=-1;
 static ULONG click_seconds, click_micros;
 static char status[BEAM_PLUGIN_MAX_RESULT+32];
 static int quitting;
-static int async_search_enabled,indexed_search_busy;
+static int async_search_enabled,indexed_search_busy,indexed_published_valid;
+static char indexed_published_query[BEAM_QUERY_LEN+1];
 static int search_pending;   /* typed-ahead keys: search once per batch */
 /* Measurements for ARexx TIMING (microseconds), to decide on optimisations
  * with real numbers from real hardware. */
@@ -768,6 +769,7 @@ static void cleanup_timer(void)
 
 
 static void search_items(void);
+static int indexed_results(void);
 static void prune_query_favorites(void);
 static void render(void);
 
@@ -1418,6 +1420,7 @@ static void refresh_index(int force_scan)
     struct timeval started;
     int loaded;
     if (TimerBase) GetSysTime(&started);
+    indexed_published_valid=0;result_count=0;
     loaded=!force_scan && cfg.index_cache && index_cache_path[0] &&
            beam_cache_load(&cfg,&beam_index,index_cache_path);
     ++index_generation;
@@ -1914,12 +1917,14 @@ static void indexed_search_step(void)
     if(job->cursor!=job->count)return;
     result_count=job->top_count;
     for(k=0;k<job->cap;k++)results[k]=job->results[k];
+    beam_copy(indexed_published_query,job->query,sizeof(indexed_published_query));
+    indexed_published_valid=1;
     if(job->cursor==job->count) {
         indexed_search_busy=0;cand_valid=job->single;
         if(job->single){beam_copy(cand_query,job->text,sizeof(cand_query));cand_scope=job->scope;cand_generation=index_generation;}
         if(job->narrow)++timing_narrowed;
     }
-    if(selected>=result_count)selected=0;
+    if(selected<0 || selected>=result_count)selected=0;
     if(job->previous>=0)for(k=0;k<result_count;k++)if(results[k]==job->previous){selected=k;break;}
     if(selection_is_item && !strcmp(selection_query,query)) {
         int found=beam_search_find_selection(items,item_count,results,result_count,selection_path);
@@ -2080,14 +2085,34 @@ static void search_items_impl(void)
 static void search_items(void)
 {
     struct timeval started;
+    int retained[BEAM_MAX_RESULTS],retained_count=result_count,retained_selected=selected;
+    int retained_scroll=result_scroll,retained_action=action_mode,i,out=0;
+    int keep=async_search_enabled && indexed_published_valid && indexed_results() &&
+             !strcmp(indexed_published_query,query);
+    if(keep)memcpy(retained,results,(size_t)retained_count*sizeof(*retained));
     if (plugin_job.active && strcmp(query,plugin_original_query)) plugin_abandon();
     if(selection_lost && strcmp(selection_guard_query,query))selection_lost=0;
     if(selection_is_item && strcmp(selection_query,query))selection_is_item=0;
     if(plugin_selection_valid && strcmp(plugin_selected_query,query))plugin_selection_valid=0;
     if (TimerBase) GetSysTime(&started);
+    indexed_published_valid=0;
     search_items_impl();
-    if(selection_is_item && !strcmp(selection_query,query) && !rows_active &&
-       !browse_active && !ext_active && !help_mode && !completions.count && !query_plugin()){
+    if(indexed_search_busy && keep) {
+        /* Same-query refreshes keep the last complete ranking visible. A new
+           query still clears its old rows, and only a finished job publishes
+           its replacement. Reconciliation may have removed tracked indices. */
+        selected=-1;
+        for(i=0;i<retained_count;i++)if(retained[i]>=0 && retained[i]<item_count &&
+            !(items[retained[i]].flags&BEAM_ITEM_FLAG_HIDDEN)) {
+            if(i==retained_selected)selected=out;
+            results[out++]=retained[i];
+        }
+        result_count=out;result_scroll=retained_scroll;action_mode=retained_action;
+        indexed_published_valid=1;
+    }
+    if(!indexed_search_busy && selection_is_item && !strcmp(selection_query,query) &&
+       !rows_active && !browse_active && !ext_active && !help_mode &&
+       !completions.count && !query_plugin()){
         int found=beam_search_find_selection(items,item_count,results,result_count,selection_path);
         if(found>=0){selected=found;selection_lost=0;}
         else {selection_lost=1;beam_copy(selection_guard_query,query,sizeof(selection_guard_query));}
@@ -2273,7 +2298,8 @@ static void choose_category(int category)
 }
 static void render_parts(int parts)
 {
-    if(!rows_active && !browse_active && !ext_active && !help_mode &&
+    if(!search_pending && (!indexed_search_busy || indexed_published_valid) &&
+       !rows_active && !browse_active && !ext_active && !help_mode &&
        !completions.count && !query_plugin() && selected>=0 && selected<result_count &&
        results[selected]>=0 && results[selected]<item_count){
         if(!selection_lost) {
@@ -2548,7 +2574,7 @@ static void render_parts(int parts)
                   restart_kind==BEAM_RESTART_AMIGA?
                   beam_str(MSG_RESTART_AMIGA_DESC):
                   beam_str(MSG_RESTART_WB_DESC),width-18);
-    } else if (indexed_search_busy && !result_count) {
+    } else if (indexed_search_busy && !indexed_published_valid && !result_count) {
         draw_text(rp,window->BorderLeft+9,row+(int)rp->TxBaseline,beam_str(MSG_LOCAL_SEARCHING),width-18);
     } else if (!query[0] && !result_count) {
         draw_text(rp,window->BorderLeft+9,row+(int)rp->TxBaseline,
@@ -3920,7 +3946,7 @@ static void launch_selected(void)
     if (ext_active) {
         const struct ExtEntry *e;
         int kind;
-        if (!result_count || selected>=result_count) return;
+        if (!result_count || selected<0 || selected>=result_count) return;
         e=&ext[results[selected]];
         if(ext_scope==BEAM_SCOPE_SCAN_FAILURES) {
             int root=e->kind;
@@ -3969,7 +3995,7 @@ static void launch_selected(void)
     }
     if (rows_active) {
         const struct Beam68ReplyRow *r;
-        if (!result_count || selected>=result_count) return;
+        if (!result_count || selected<0 || selected>=result_count) return;
         r=&plugin_rows[results[selected]];
         if (r->kind==BEAM68_ROW_OPEN && r->value[0]) {
             if(!available_result(r->value)){render();return;}
@@ -3995,7 +4021,7 @@ static void launch_selected(void)
     if (browse_active) {
         char path[BEAM_MAX_PATH];
         const struct BrowseEntry *e;
-        if (!result_count || selected>=result_count) return;
+        if (!result_count || selected<0 || selected>=result_count) return;
         e=&browse[results[selected]];
         beam_copy(path,browse_dir,sizeof(path));
         if (!AddPart((STRPTR)path,(STRPTR)e->name,sizeof(path))) return;
@@ -4096,7 +4122,8 @@ static void launch_selected(void)
             beam_str(MSG_SHELL_STARTED),sizeof(shell_notice));
         hide_window(); return;
     }
-    if (!result_count || selected>=result_count) return;
+    if (!result_count || selected<0 || selected>=result_count) return;
+    if(results[selected]<0 || results[selected]>=item_count)return;
     it=&items[results[selected]];
     if(action_mode==BEAM_ACTION_PREVIEW){if(window->WScreen->Height>225 && beam_text_preview_supported(it->path))result_inspect(it,1);action_mode=BEAM_ACTION_LAUNCH;return;}
     if(action_mode==BEAM_ACTION_DETAILS){result_details(it);action_mode=BEAM_ACTION_LAUNCH;return;}

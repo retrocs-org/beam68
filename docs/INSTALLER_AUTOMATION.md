@@ -123,3 +123,15 @@ The automated matrix includes five injected native replacement interruption
 points, partial journal records, conflicting edits and legacy file-to-drawer
 recovery. The real Shell test removes a late source file in copied inputs and
 checks that earlier overwritten installed files are restored.
+
+## Notification defaults
+
+GUI installation at every level and the Shell installer check the local AmiNotis
+service only when creating saved settings. The helper adds AMINOTIS=YES or NO
+when the key is absent, preserves explicit values and unrelated file bytes, and
+stages its change before renaming. ENV lazy reload is accepted only for bytes
+identical to the staged replacement. No service is started and no request is sent.
+Existing saved settings skip initialization, including a user's disabled choice.
+The native matrix uses a private service-presence port for fresh GUI/Shell
+installation, disables delivery through saved/live settings, and updates while
+the port is still present to verify that off stays off.

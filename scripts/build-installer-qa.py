@@ -40,6 +40,7 @@ def review_script(source, uninstall=False):
     text = replace_expression(source, "(procedure P_STOP_LAUNCHER", "(procedure P_STOP_LAUNCHER (set #qa-no-stop 1))")
     text = replace_expression(text, "(procedure P_START_LAUNCHER", "(procedure P_START_LAUNCHER (set #qa-no-start 1))")
     text = replace_expression(text, "(procedure P_RECOVER_UPDATE", "(procedure P_RECOVER_UPDATE (set #qa-no-recover 1))")
+    text = replace_expression(text, "(procedure P_NOTIFICATION_DEFAULTS", "(procedure P_NOTIFICATION_DEFAULTS (set #qa-no-notifications 1))")
     text = replace_expression(text, "(procedure P_COPY\n", """(procedure P_COPY
   (copyfiles (prompt (cat #t_copying #src)) (help @copyfiles-help)
     (source #src) (dest #to) (nogauge)))""")
