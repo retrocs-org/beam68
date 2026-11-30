@@ -193,7 +193,21 @@ int beam_favorites_save(const struct BeamFavorites *f,const char *filename)
     had_old=lock!=0;
     if (lock) UnLock(lock);
     if (had_old) {
+        int slot;
         DeleteFile((STRPTR)bak);
+        /* Host-backed filesystems can retain metadata at a deleted backup
+           name. Preserve the old file using the first free alternate backup. */
+        lock=Lock((STRPTR)bak,ACCESS_READ);
+        if(lock) {
+            UnLock(lock);
+            for(slot=1;slot<=99;slot++) {
+                sprintf(bak,"%s.b%02ld",filename,(long)slot);
+                lock=Lock((STRPTR)bak,ACCESS_READ);
+                if(!lock)break;
+                UnLock(lock);
+            }
+            if(slot>99){DeleteFile((STRPTR)temp);return 0;}
+        }
         if (!Rename((STRPTR)filename,(STRPTR)bak)) {
             DeleteFile((STRPTR)temp); return 0;
         }

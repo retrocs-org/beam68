@@ -17,5 +17,6 @@
       "provider": "env",
       "variable": "GITLAB_TOKEN"
     }
-  }
+  },
+  "aminet_replaces": []
 }

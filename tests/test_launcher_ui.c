@@ -5,6 +5,11 @@
 int main(void)
 {
     char suggested[80];
+    assert(beam_settings_match("FONT size","Font size","appearance text"));
+    assert(beam_settings_match(" network  plugin ","Aminet","plugin network settings"));
+    assert(!beam_settings_match("font time","Font size","appearance text"));
+    assert(beam_settings_match("", "Directories", "roots"));
+    assert(!beam_settings_match(NULL,"Font", "text"));
     assert(beam_inline_complete("eD","Editor",suggested,sizeof(suggested)) && !strcmp(suggested,"eDitor"));
     assert(!beam_inline_complete("edtr","Editor",suggested,sizeof(suggested)));
     assert(!beam_inline_complete("Editor","Editor",suggested,sizeof(suggested)));
@@ -104,6 +109,8 @@ int main(void)
         assert(beam_text_line("",10,&next)==0 && next==0);
         assert(beam_text_line("one",0,&next)==0 && next==0);
     }
+    assert(beam_settings_match("\xc5", "\xe5", ""));
+    assert(beam_settings_match("\xd6", "\xf6", ""));
     puts("Launcher inline edit, limits, mouse hit testing: PASS");
     return 0;
 }

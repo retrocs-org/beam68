@@ -19,6 +19,7 @@
 (set #plugin-mask 524287)
 (set #default-enabled-mask 63)
 (set #pluginlines "")
+(set #transaction-active 0)
 (set #ctl (expandpath "Beam68Ctl"))
 
 ; ------------------------------------------------------------- texts
@@ -73,6 +74,8 @@
 (set #t_help_main "Install or update: copies Beam68, Beam68Prefs and all bundled plugins.\nYour settings are kept.\n\nUninstall: removes Beam68 and, if you wish, its settings.\n\n")
 (set #t_choice_install "Update Beam68")
 (set #t_choice_uninstall "Uninstall Beam68")
+(set #t_update_failed "The update did not complete. Saved backups have been retained.\nRun this installer again to recover the previous files before retrying.")
+
 (if (= @language "deutsch")
   (
     (set #t_stopping "Laufender Beam68-Starter wird beendet...")
@@ -124,6 +127,7 @@
     (set #t_help_main "Installieren/aktualisieren: kopiert Beam68, Beam68Prefs und alle mitgelieferten Plugins.\nEinstellungen bleiben erhalten.\n\nEntfernen: löscht Beam68 und auf Wunsch die Einstellungen.\n\n")
     (set #t_choice_install "Beam68 aktualisieren")
     (set #t_choice_uninstall "Beam68 entfernen")
+    (set #t_update_failed "Die Aktualisierung wurde nicht beendet. Sicherungen bleiben erhalten.\nInstaller erneut starten, um die vorherigen Dateien wiederherzustellen.")
   )
 )
 (if (= @language "svenska")
@@ -177,8 +181,10 @@
     (set #t_help_main "Installera/uppdatera: kopierar Beam68, Beam68Prefs och alla medföljande tillägg.\nInställningarna behålls.\n\nAvinstallera: tar bort Beam68 och, om du vill, inställningarna.\n\n")
     (set #t_choice_install "Uppdatera Beam68")
     (set #t_choice_uninstall "Avinstallera Beam68")
+    (set #t_update_failed "Uppdateringen slutfördes inte. Säkerhetskopiorna finns kvar.\nStarta installationsprogrammet igen för att återställa tidigare filer.")
   )
 )
+
 
 ; ---------------------------------------------------------------- helpers
 
@@ -208,7 +214,7 @@
 )
 
 (procedure P_START_LAUNCHER
-  (if (<> (run (cat "C:Run >NIL: <NIL: \"" (tackon #dest "Beam68") "\"")) 0)
+  (if (<> (run (cat "C:Run >NIL: <NIL: \"" (tackon #dest "Beam68") "\"" (if #transaction-active " INSTALLING" ""))) 0)
     (abort #t_start_failed))
   (if (<> (run (cat "\"" #ctl "\" >NIL: WAITREADY")) 0)
     (abort #t_start_failed))
@@ -227,13 +233,21 @@
 
 ; Copy #src into drawer #to.
 (procedure P_COPY
-  (copyfiles
-    (prompt (cat #t_copying #src))
-    (help @copyfiles-help)
-    (source #src)
-    (dest #to)
-    (nogauge)
+  (if #transaction-active
+    (
+      (working (cat #t_copying #src))
+      (if (<> (run (cat "\"" #ctl "\" >NIL: UPDATEFILE \"" #dest "\" \"" #src "\" \"" (tackon #to (fileonly #src)) "\"")) 0)
+        ((run (cat "\"" #ctl "\" >NIL: RECOVERUPDATE \"" #dest "\"")) (abort #t_update_failed)))
+    )
+    (copyfiles
+      (prompt (cat #t_copying #src)) (help @copyfiles-help)
+      (source #src) (dest #to) (nogauge))
   )
+)
+
+(procedure P_RECOVER_UPDATE
+  (if (<> (run (cat "\"" #ctl "\" >NIL: RECOVERUPDATE \"" #dest "\"")) 0)
+    (abort #t_update_failed))
 )
 
  ; Settings and edited themes belong to the user during an upgrade.
@@ -246,19 +260,18 @@
 ; Copy the icon of #src, but keep an existing one (position, tool types).
 (procedure P_COPY_ICON
   (if (= (exists (tackon #to (cat (fileonly #src) ".info")) (noreq)) 0)
-    (copyfiles
-      (prompt (cat #t_copying_icon #src))
-      (help @copyfiles-help)
-      (source (cat #src ".info"))
-      (dest #to)
-      (nogauge)
-    )
+    ((set #icon-source #src) (set #src (cat #src ".info")) (P_COPY) (set #src #icon-source))
   )
 )
 
 (procedure P_DELETE_FILE
   (if (= (exists #file (noreq)) 1)
-    (delete #file (optional "force"))
+    (
+      (if #transaction-active
+        (if (<> (run (cat "\"" #ctl "\" >NIL: WATCHUPDATE \"" #dest "\" \"" #file "\"")) 0)
+          ((P_RECOVER_UPDATE) (abort #t_update_failed))))
+      (delete #file (optional "force"))
+    )
   )
 )
 
@@ -318,6 +331,7 @@
   (set #dest (if #novice
     (if (= #existing "") #default-dest #existing)
     (tackon #parent "Beam68")))
+  (P_RECOVER_UPDATE)
   (set @default-dest #dest)
   (set #update (= (exists (tackon #dest "Beam68") (noreq)) 1))
   (set #portable-settings (= (exists (tackon #dest "Beam68.cfg") (noreq)) 1))
@@ -336,7 +350,28 @@
     ))
   )
 
+  ; Check the actual destination and package before stopping or replacing anything.
+  (if (<> (run (cat "\"" #ctl "\" >NIL: CHECKINSTALL \"" #parent "\"")) 0)
+    (abort (getenv "Beam68-InstallerError")))
+
   (P_STOP_LAUNCHER)
+  ; Journal replacements only for updates; fresh installation uses normal copies.
+  (if #update
+    (
+      (if (<> (run (cat "\"" #ctl "\" >NIL: BEGINUPDATE \"" #dest "\"")) 0)
+        (abort #t_update_failed))
+      (set #transaction-active 1)
+      ; Snapshot files changed by textfile/tooltype rather than P_COPY.
+      (set #watch-index 0)
+      (while (< #watch-index 6)
+        (set #watch (select #watch-index "SYS:WBStartup/Beam68Start" "SYS:WBStartup/Beam68Start.info"
+          "ENVARC:Beam68/InstallDir" "ENV:Beam68/InstallDir" "ENVARC:Beam68/Beam68.cfg" "ENV:Beam68/Beam68.cfg"))
+        (if (<> (run (cat "\"" #ctl "\" >NIL: WATCHUPDATE \"" #dest "\" \"" #watch "\"")) 0)
+          ((P_RECOVER_UPDATE) (abort #t_update_failed)))
+        (set #watch-index (+ #watch-index 1))
+      )
+    )
+  )
   (complete 10)
 
   ; -- program drawer and main files
@@ -543,6 +578,10 @@
   ; session/update settings); never assume the shipped shortcut.
   (if (<> (run (cat "\"" #ctl "\" >NIL: INSTALLINFO")) 0)
     (abort #t_start_failed))
+  (if #transaction-active
+    (if (<> (run (cat "\"" #ctl "\" >NIL: COMMITUPDATE \"" #dest "\"")) 0)
+      (abort #t_update_failed)))
+  (set #transaction-active 0)
   (set #shortcut (getenv "Beam68-InstallerShortcut"))
   (run "C:UnsetEnv Beam68-InstallerShortcut")
   (set #t_ready (cat #t_ready #t_open_shortcut #shortcut #t_open_prefs))
@@ -560,6 +599,7 @@
       (default #dest)
     ))
   )
+  (P_RECOVER_UPDATE)
   (if (<> (exists (tackon #dest "Beam68") (noreq)) 1)
     (abort (cat #dest #t_not_contain))
   )
@@ -651,7 +691,8 @@
   )
 )
 (if (<> #existing "")
-  (if (<> (exists (tackon #existing "Beam68") (noreq)) 1)
+  (if (if (= (exists (tackon #existing ".Beam68Update") (noreq)) 1) 0
+        (<> (exists (tackon #existing "Beam68") (noreq)) 1))
     (set #existing "")
   )
 )

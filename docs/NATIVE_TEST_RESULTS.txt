@@ -1,3 +1,6 @@
+Validation records below are dated historical snapshots. For current scope,
+read BUILD_STATUS.md and the newest dated entries at the end of this file.
+
 Beam68 0.2 native checks — 14 November 2026
 
 AmigaOS 3.2.1, 65536-byte Shell stack; isolated temporary test files.
@@ -317,3 +320,115 @@ p95: 42.011 / 199.093 / 909.642 ms. Index allocation: 121728 / 829824 /
 is inferred for physical hardware. MAX_ITEMS remains limited to 2048 in the app.
 This resolves the earlier pending benchmark entry. Reports:
 outputs/testing/0.6-scale-case/benchmark-summary.json and benchmark-junit.xml.
+
+2026-11-29: Automated real published Installer lifecycle
+PASS: Workbench 3.2.3 / 68060, native Installer 47.19, unmodified public
+0.5 and 0.6 archives verified against their published SHA-256 values.
+The guest driver completed Novice install, resident upgrade, Keep settings
+uninstall, retained-settings reinstall, Remove settings and final fresh install
+without manual dialog input. Running versions and six protected file hashes
+were verified, along with custom palette/plugin choices and the default hotkey.
+Remove settings cleared the seeded saved/session settings, backups, plugin
+settings and query-cache file. Final defaults enabled exactly the first six
+essential local plugins; all optional/network plugins were off. The resident
+stopped cleanly. Two final full lifecycle runs passed; the earlier upgrade-only
+coverage gap is closed. This does not certify physical keypresses, advanced
+Installer modes or physical hardware. Published assets remain unchanged.
+Reports, package/source hashes and JUnit: outputs/testing/automated-installer-20261129-verified/.
+The host wrapper removes its copied licensed profile and inputs; nothing is
+staged in the persistent Builds directory. See INSTALLER_AUTOMATION.md.
+
+Unreleased feature validation — 29 November 2026
+
+PASS: eight synchronous native command groups, including saved local searches,
+repeat-save recovery, result details, actual Preferences search and rule dialogs,
+640x200/256/400 layouts, all plugin-settings transactions, Aminet resume UI and
+real loopback HTTP range transport fixtures.
+Evidence: outputs/testing/eight-features-qa-3/.
+PASS: extended Intermediate/Expert, startup choices, cancellation and private
+full/write-protected/unavailable destination checks.
+Evidence: outputs/testing/eight-installer-matrix-2/ (intermediate candidate).
+PASS: 68020, no expansion memory, 10,481,664 total bytes; 2,000 synthetic items
+and 512 real fixture files scanned incrementally. Typing-during-scan p95 85.7 ms;
+2,000-item search/render p95 2,234 ms. Broad-query latency remains a limitation.
+Evidence: outputs/testing/eight-lowend-qa-1/. Guest timings, not hardware results.
+
+Final packaged development candidate — 29 November 2026
+PASS: 70 assertions in the combined automated Installer lifecycle and extended
+matrix, published 0.6 to Unreleased candidate 0.6; installed bytes checked as
+well as reported version. Preserved settings, both uninstall modes, fresh six
+plugin defaults, Ctrl+Alt+Space, startup choices and bad destinations passed.
+Evidence: outputs/testing/eight-final-installer-2/; candidate archive SHA-256
+9147a80044cd77ad772c0921ef3f51513166f2dc9582848e35268f3bc6e05de4.
+An initial rerun failed the clean-start assertion before installation. The
+separate clean rerun recorded app=0/resident=0 and passed all stages. Physical
+input, power-loss recovery and every older upgrade layout remain outside scope.
+
+Final repeated feature verification — 29 November 2026
+PASS: all eight native command groups and 245 launcher UI assertions, including
+both result-details windows, repeat favorites save, Preferences search, drawer
+rules Apply/Cancel/invalid values, three layouts, plugin settings and Aminet
+resume UI/transport. Evidence: outputs/testing/eight-features-verified/.
+The test-only window driver now uses a bounded 30-second lookup and records
+send/reply traces. An earlier final rerun stalled at details; both traced reruns
+passed. Exact QA source/binary and runtime hashes are recorded. The final runtime
+still matches the tested candidate and staged Builds inventory byte-for-byte.
+All copied licensed OS profiles and test inputs were removed; no Installer QA
+drawer was left in persistent Builds. No publication or deployment performed.
+
+30 November 2026 — Unreleased next batch
+Strict m68000 build: 23 binaries, -Wall -Wextra -Werror.
+Workbench native feature suite: PASS (nine command groups).
+Matching equivalence/yield/new-query cancellation/index invalidation; real
+named-search editing, details/text-preview windows; 640x200/256/400 Preferences
+geometry; plugin settings; retained transfer list/details/check cancellation/
+discard; real loopback resume transport.
+AmiNotis local v2 test service: optional allocation, absence, payload bounds,
+success/failure severity and source, duplicate suppression, malformed reply,
+queue bounds, timeout and disable cleanup all passed. Main engine: automatic
+scan silence, manual success/incomplete notices and cancellation silence passed.
+No real user notification service or popup policy was modified.
+Reports: outputs/testing/next-eight/notifications-features/
+
+68020 no-expansion profile, 10,481,664 total bytes:
+BENCH total_memory_bytes=10481664 free_before_bytes=4530152
+BENCH popup_us=369912 items=2000
+BENCH fixture=synthetic released_limit=2048 setup_us=14929 synthetic_build_us=6059105 cold_ready_us=6455275 index_bytes=121728
+BENCH queries=25 search_total_us=27883674 render_total_us=1194984
+BENCH items=2000 search_p50_us=984097 search_p95_us=2192934 search_max_us=2395863 input_p50_us=1031718 input_p95_us=2258977 input_max_us=2448917 render_p95_us=114472 resident_delta_bytes=332888 largest_free_block=2144832
+BENCH items=2000 cache_load_us=6678436 cached_ready_us=7377830 restored_items=2000
+BENCH sliced_query=a slices=65 total_us=1299234 max_slice_us=38732 results=32
+BENCH sliced_query=application slices=65 total_us=1252054 max_slice_us=40554 results=32
+BENCH sliced_query=application19 slices=116 total_us=2495008 max_slice_us=40554 results=32
+BENCH sliced_query=zzzznomatch slices=63 total_us=412573 max_slice_us=40554 results=0
+BENCH sliced_search_max_us=40554 status=PASS
+BENCH scan_fixture_files=512 scan_steps=47 typing_samples=25 scan_step_max_us=631082 typing_p50_us=54428 typing_p95_us=91596 typing_max_us=101676 free_bytes=2469664 largest_free_block=2059168 status=PASS
+BENCH PASS items=2000 samples=25
+Cooperative slices improve opportunities to handle input; they do not certify
+physical input latency or eliminate broad-query completion time. The final feature rerun passed all nine groups, including the complete download
+verification cancellation path, producer-to-resident messages and service-busy
+retry. Final packaged GUI/Shell lifecycle and rollback validation passed 78
+assertions. Five injected native journal interruption points and conflicting
+file recovery passed; a real missing late Shell input restored earlier replaced
+files and the recovered launcher started. Update, both uninstall choices,
+reinstall, fresh defaults, Intermediate/Expert paths and destination checks
+passed. Reports: outputs/testing/next-eight/features-final-2/ and packaged-final/.
+This is unpublished development validation against immutable published 0.6 input.
+
+30 November 2026 — Subsequent Notifications sidebar revision
+Strict build/provenance passes. The native layout/navigation test is compiled
+but has not run: the launcher refused a second session. Earlier native results
+above remain evidence for the preceding batch, not the new seven-section UI.
+
+30 November 2026 — Beam68 0.7 release
+Final feature suite: PASS, nine command groups. Dedicated Notifications sidebar
+and event navigation, pending-choice preservation, Find settings and all
+640x200/256/400 layouts passed. This resolves the prior pending UI revision.
+Published 0.6 to 0.7 packaged lifecycle: PASS, 78 assertions. Update preserved
+settings and started running 0.7; both uninstall choices, reinstallation and
+fresh defaults passed. Intermediate/Expert and destination matrix passed.
+Five injected journal interruption points, conflicts and real Shell late-copy
+failure rollback passed; the recovered 0.7 launcher started normally.
+Reports: outputs/testing/0.7-release-features-final/ and
+outputs/testing/0.7-release-installer-final/. No physical input or hardware
+certification is implied; AmiNotis checks use a local isolated test service.

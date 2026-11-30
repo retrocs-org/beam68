@@ -58,6 +58,16 @@ int beam_control_plugin_handoff(unsigned long serial)
     m->control.command=BEAM_CTL_PLUGIN_HANDOFF;m->serial=serial;
     return queue_message(&m->control);
 }
+int beam_control_notify(unsigned long serial,int failed,const char *title,const char *body)
+{
+    struct BeamNoticeMessage *m;
+    if(!serial || !title || !body || strlen(title)>80 || strlen(body)>512)return 0;
+    m=AllocVec(sizeof(*m),MEMF_PUBLIC|MEMF_CLEAR);if(!m)return 0;
+    m->control.message.mn_Node.ln_Type=NT_MESSAGE;m->control.message.mn_Length=sizeof(*m);
+    m->control.magic=BEAM_CONTROL_MAGIC;m->control.version=BEAM_CONTROL_VERSION;m->control.command=BEAM_CTL_NOTIFY;
+    m->serial=serial;m->failed=!!failed;strcpy(m->title,title);strcpy(m->body,body);
+    return queue_message(&m->control);
+}
 int beam_control_handoff_matches(unsigned long current_serial,unsigned long serial,const char *query,const char *original)
 {
     return serial && current_serial==serial && query && original && !strcmp(query,original);

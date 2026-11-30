@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "search_scope.h"
+#include "favorites.h"
 int main(void)
 {
     char category[64];
@@ -55,6 +56,30 @@ int main(void)
     assert(beam_search_scope_parse("stats:",&text)==BEAM_SCOPE_STATS);
     assert(beam_search_scope_kind_allowed(BEAM_SCOPE_WEB,BEAM_ITEM_BOOKMARK) &&
            !beam_search_scope_kind_allowed(BEAM_SCOPE_WEB,BEAM_ITEM_FILE));
+    {char path[BEAM_MAX_PATH],name[BEAM_MAX_NAME],query[BEAM_QUERY_LEN+1];
+     assert(beam_saved_search_make("Music ~ 100%", "file:*.mod",path,sizeof(path)));
+     assert(!strchr(path,'*') && !strchr(path,'|'));
+     assert(beam_saved_search_parse(path,name,sizeof(name),query,sizeof(query)));
+     assert(!strcmp(name,"Music ~ 100%") && !strcmp(query,"file:*.mod"));
+     assert(!beam_saved_search_make("Unsafe", "shell:Delete ALL",path,sizeof(path)));
+     assert(!beam_saved_search_make("Unsafe", "ha:toggle light",path,sizeof(path)));
+     assert(!beam_saved_search_make("Unsafe", "restart amiga",path,sizeof(path)));
+     assert(!beam_saved_search_make("Unsafe", "game:random",path,sizeof(path)));
+     assert(!beam_saved_search_make("Long", "app:Editor",path,10));
+     assert(!beam_saved_search_parse("SEARCH:name~file:%00",name,sizeof(name),query,sizeof(query)));
+     assert(!beam_saved_search_parse("SEARCH:name~file:%XZ",name,sizeof(name),query,sizeof(query)));
+     assert(!beam_saved_search_parse("SEARCH:name~file:a~b",name,sizeof(name),query,sizeof(query)));
+     assert(beam_saved_search_valid("prefs:") && beam_saved_search_valid(" fav:Games editor "));
+    }
+    {struct BeamFavorites f;char before[BEAM_MAX_PATH];
+     memset(&f,0,sizeof(f));f.count=2;
+     assert(beam_saved_search_make("One","app:Editor",f.paths[0],sizeof(f.paths[0])));
+     assert(beam_saved_search_make("Two","file:guide",f.paths[1],sizeof(f.paths[1])));
+     strcpy(f.groups[0],"Work");strcpy(before,f.paths[0]);
+     assert(!beam_saved_search_edit(&f,0,"two","file:txt") && !strcmp(f.paths[0],before));
+     assert(!beam_saved_search_edit(&f,0,"One","shell:Delete ALL") && !strcmp(f.paths[0],before));
+     assert(beam_saved_search_edit(&f,0,"Renamed","drawer:Tools") && !strcmp(f.groups[0],"Work") && f.count==2);
+    }
     puts("Search scopes, filename patterns and excluded drawers: PASS");
     return 0;
 }

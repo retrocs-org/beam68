@@ -127,3 +127,86 @@ int beam_category_query(int category,const char *query,char *out,unsigned int ca
     /* Caller may use the same buffer for input and output. */
     memmove(out+a,text,b+1);memcpy(out,prefixes[category],a);return 1;
 }
+
+int beam_saved_search_valid(const char *query)
+{
+    const char *text,*p;int scope;
+    if(!query || !*query || strlen(query)>BEAM_QUERY_LEN)return 0;
+    for(p=query;*p;p++)if((unsigned char)*p<32 || (unsigned char)*p>126)return 0;
+    while(*query==' ')query++;
+    if(!*query)return 0;
+    scope=beam_search_scope_parse(query,&text);
+    if(scope==BEAM_SCOPE_PLUGIN || scope==BEAM_SCOPE_HEALTH || scope==BEAM_SCOPE_SCAN_FAILURES)return 0;
+    if(scope==BEAM_SCOPE_ALL) {
+        if(!((*query>='a' && *query<='z') || (*query>='A' && *query<='Z') || (*query>='0' && *query<='9')))return 0;
+        if(strchr(query,':') || prefix(query,"restart ") || prefix(query,"shell "))return 0;
+    }
+    if(scope==BEAM_SCOPE_GAME && strlen(text)==6 && prefix(text,"random"))return 0;
+    return 1;
+}
+static int saved_encode(const char *text,char *out,unsigned int cap,unsigned int *used)
+{
+    static const char hex[]="0123456789ABCDEF";
+    const unsigned char *p=(const unsigned char *)text;
+    for(;*p;p++) {
+        int escape=*p=='%' || *p=='~' || *p=='|' || *p=='*' || *p=='"';
+        if(*p<32 || *p>126 || *used+(escape?3U:1U)>=cap)return 0;
+        if(escape){out[(*used)++]='%';out[(*used)++]=hex[*p>>4];out[(*used)++]=hex[*p&15];}
+        else out[(*used)++]=(char)*p;
+    }
+    out[*used]=0;return 1;
+}
+static int saved_hex(int c)
+{return c>='0' && c<='9'?c-'0':c>='A' && c<='F'?c-'A'+10:c>='a' && c<='f'?c-'a'+10:-1;}
+static int saved_decode(const char *text,unsigned int length,char *out,unsigned int cap)
+{
+    unsigned int i,n=0;
+    for(i=0;i<length;i++) {
+        int c=(unsigned char)text[i];
+        if(c=='%') {
+            int a,b;if(i+2>=length)return 0;
+            a=saved_hex((unsigned char)text[++i]);b=saved_hex((unsigned char)text[++i]);
+            if(a<0 || b<0)return 0;
+            c=a*16+b;
+        }
+        if(c<32 || c>126 || n+1>=cap)return 0;
+        out[n++]=(char)c;
+    }
+    out[n]=0;return n>0;
+}
+int beam_saved_search_make(const char *name,const char *query,char *out,unsigned int cap)
+{
+    unsigned int n=7;
+    if(!name || !*name || strlen(name)>=BEAM_MAX_NAME || !beam_saved_search_valid(query) || !out || cap<9)return 0;
+    strcpy(out,"SEARCH:");
+    if(!saved_encode(name,out,cap,&n) || n+1>=cap)return 0;
+    out[n++]='~';out[n]=0;
+    return saved_encode(query,out,cap,&n);
+}
+int beam_saved_search_parse(const char *path,char *name,unsigned int name_cap,char *query,unsigned int query_cap)
+{
+    const char *separator;char decoded_name[BEAM_MAX_NAME],decoded_query[BEAM_QUERY_LEN+1];
+    if(!path || strncmp(path,"SEARCH:",7) || !(separator=strchr(path+7,'~')) || strchr(separator+1,'~'))return 0;
+    if(!saved_decode(path+7,(unsigned int)(separator-path-7),decoded_name,sizeof(decoded_name)) ||
+       !saved_decode(separator+1,(unsigned int)strlen(separator+1),decoded_query,sizeof(decoded_query)) ||
+       !beam_saved_search_valid(decoded_query) || !name || !query || strlen(decoded_name)>=name_cap || strlen(decoded_query)>=query_cap)return 0;
+    strcpy(name,decoded_name);strcpy(query,decoded_query);return 1;
+}
+
+/* Atomic pending-model edit; no persistence and no group/order changes. */
+#include "favorites.h"
+int beam_saved_search_edit(struct BeamFavorites *favorites,int index,const char *name,const char *query)
+{
+    char path[BEAM_MAX_PATH],old_name[BEAM_MAX_NAME],old_query[BEAM_QUERY_LEN+1];
+    int i;
+    if(!favorites || favorites->count>BEAM_FAVORITES_CAP || index<0 || index>=favorites->count ||
+       !beam_saved_search_parse(favorites->paths[index],old_name,sizeof(old_name),old_query,sizeof(old_query)) ||
+       !beam_saved_search_make(name,query,path,sizeof(path)))return 0;
+    for(i=0;i<favorites->count;i++)if(i!=index &&
+       beam_saved_search_parse(favorites->paths[i],old_name,sizeof(old_name),old_query,sizeof(old_query))) {
+        const char *a=name,*b=old_name;
+        while(*a && *b && lower_char((unsigned char)*a)==lower_char((unsigned char)*b)){++a;++b;}
+        if(!*a && !*b)return 0;
+    }
+    strcpy(favorites->paths[index],path);return 1;
+}

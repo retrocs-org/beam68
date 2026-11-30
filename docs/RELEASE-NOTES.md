@@ -1,38 +1,35 @@
 ## Features
 
-- Add Open with and confirmed drawer exclusions to file actions; preserve Copy path and Information.
-- Add C/F/K temperature conversion, reject values below absolute zero and retain meaningful small conversion results with up to twelve decimal places.
-- Add offline Calculator conversions for bytes, time, length and metric mass, using integer ratios without an FPU.
-- Add a confirmed `history:reset` command to clear learned ranking and recent launches while retaining favorites.
+- Optionally send download results and manually requested indexing results to the local AmiNotis service using its asynchronous v2 SDK. Keep startup/automatic scans and cancellations quiet; respect AmiNotis notification rules.
 
-## Enhancements
+- Edit saved-search names and queries in a separate Apply/Cancel dialog while preserving their groups and order.
+- Preview the first 4 KB of recognised local text files from the action menu on screens taller than 225 lines; reject binary controls and never execute Guide directives.
+- List retained Aminet transfers with `aminet:partials`, inspect their location and byte counts, resume a selected slot, or explicitly discard it while preserving completed archives.
 
-- Add synthetic 10,000- and 50,000-item search/render benchmarks with latency percentiles, memory usage and cache-readiness measurements; keep the released index limit unchanged.
-- Check exact path capitalization in runtime inventories, plugin/config/Installer references and source includes, and reject case-colliding source or archive paths.
-
-- Apply appearance-only Preferences changes without reloading plugin manifests or restarting directory notifications and active indexing; retain the current query.
-- Preserve active indexing and directory watches when other settings do not change the indexing configuration.
-
-- Coalesce notifications for roots and up to 64 visited subdrawers, updating changed subtrees independently without stale-marking siblings or rebuilding unrelated sources.
-- Use adaptive fast-path and binary placement for bounded search results, skipping known shared name prefixes without changing result order.
-- Keep selected file paths and plugin row identities through asynchronous updates; require a fresh selection when the old target disappears.
-- Add pending executable/drawer Browse controls to known plugin settings and show configured dependency names.
-- Show the current indexed drawer, entry/item counters and completed-root progress; click the indexing banner or press Ctrl+F2 to cancel without losing results.
-- Explain queries for disabled or unavailable plugins instead of showing an ordinary empty application search.
-- Keep exact-name and prefix matches ahead of lower match classes, prioritize favorites and bounded usage within each class, and sort equal scores by name and path.
-- Fit plugin settings to small screens with staged page navigation, Save/Cancel and defaults across all pages; disable unavailable plugin actions and priority boundaries.
+- Find Preferences settings and plugins with Find settings or Ctrl+F, then jump to their page without losing pending edits.
+- Open result Details to inspect the full path, size, modified date and match reason without launching it.
+- Save named local searches with Ctrl+S or Save search; opening a saved search loads its query without executing it.
+- Override depth and file patterns for individual indexed drawers, with explicit inheritance from shared defaults.
+- Resume interrupted Aminet downloads explicitly when the server supplies a matching strong validator; offer Keep partial, Resume, Restart and Discard choices.
 
 ## Bugs
 
-- Invalidate pending plugin work on each query edit so queued away-and-back typing cannot revive an obsolete reply.
+- Preserve repeated favorites saves when a backup name is occupied, and avoid writing twice through ENV aliases of ENVARC.
+- Check destination availability, write protection and free space before stopping the installed launcher or copying an update.
+- Allocate result-details text only while its window is open to limit resident memory use.
 
-- Isolate plugin RAM copies by outstanding request slot and launcher instance, preventing collisions between identically named package drawers and changes beneath running children.
-- Compare every cached package file, including supporting data and removed entries; fall back to the original package for unsupported or oversized trees.
-- Remove completed detached file replies and leftover partial files before releasing their request slots; retain bounds on unfinished children and ignore obsolete replies.
-- Suppress missing-volume requesters during indexing and report unavailable launch targets with reconnect/rescan guidance.
+## Enhancements
 
-- Keep partial, cancelled or failed scans from certifying an incomplete cache.
-- Match excluded volume roots and trailing-slash drawers correctly without matching similarly named siblings.
-- Avoid rendering replacement plugin rows before selection identity is reconciled.
-- Prevent launcher-control/footer and plugin-timeout overlaps on narrow 640x256 Preferences screens.
-- Write portable directory separators in LHA packages so OLHa extracts nested drawers correctly.
+- Give notification settings their own Notifications section in Preferences, with direct sidebar navigation, settings-search access and localized event/dependency guidance.
+
+- Process indexed searches in cancellable slices of at most 32 items or a soft 20 ms budget; publish complete rankings together and prioritize new input.
+- Check the scan time budget before every directory entry and avoid repeated redraws of unfinished matching work.
+- Show progress and accept cancellation while checking a retained download's checksum before any network request.
+- Translate new launcher/details/search-edit controls and Preferences search labels/keywords in German and Swedish; match accented Latin-1 case pairs.
+- Stage GUI and Shell update replacements with a persistent journal, checked backups and recovery on the next installer run. Preserve conflicting edits and block normal startup during unfinished updates.
+- Bring the Shell package inventory up to date and replace fixed startup waits with the resident readiness check.
+
+- Add automated Intermediate/Expert installation, initial cancellation and unavailable, full and write-protected destination checks in a private test volume.
+- Exercise typing during incremental indexing on a low-memory 68020 guest and record latency and memory limits.
+- Reconcile current validation status with completed checks and retain historical results with their original scope.
+- Automate the real packaged Novice Installer lifecycle in a disposable AmigaMac guest, including upgrades, both uninstall choices, retained settings and fresh defaults; record archive/source hashes and clean up the copied guest automatically.

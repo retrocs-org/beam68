@@ -38,9 +38,9 @@ credential setup are covered below. Aminet follows the submission rules in this 
 ### Version and tag
 
 - VERSION, the application, Preferences, package metadata and release notes must
-  identify the same release. Beam68 remains 0.6 until a version change is agreed.
-- Use the exact version as the public tag, for example `0.6`, without a `v`
-  prefix. The default tag is VERSION; pass `--tag 0.6` explicitly for clarity.
+  identify the same release. The current release version is 0.7.
+- Use the exact version as the public tag, for example `0.7`, without a `v`
+  prefix. The default tag is VERSION; pass `--tag 0.7` explicitly for clarity.
 - Both services must receive the same annotated tag object and source commit.
   Never move, force-push or recreate a published release tag.
 - Release titles use `Beam68 <version>`. The release description contains the complete
@@ -56,7 +56,7 @@ retain its original feature categories. Older versions stay in CHANGELOG.md.
 The publisher verifies that the description matches the complete current entry.
 
 GitHub and GitLab release titles are always `Beam68 <version>`, for example
-`Beam68 0.6`. Git tag names remain `0.6`; filenames and download URLs use that tag.
+`Beam68 0.7`. Git tag names remain `0.7`; filenames and download URLs use that tag.
 Aminet keeps its separate readme layout with metadata, description, installation,
 source/licence and the version changelog.
 
@@ -65,10 +65,10 @@ source/licence and the version changelog.
 Upload exactly these four assets, substituting VERSION in each name:
 
 ```text
-Beam68-0.6.lha
-Beam68-0.6.lha.sha256
-Beam68-0.6-plugin-sdk.zip
-Beam68-0.6-plugin-sdk.zip.sha256
+Beam68-0.7.lha
+Beam68-0.7.lha.sha256
+Beam68-0.7-plugin-sdk.zip
+Beam68-0.7-plugin-sdk.zip.sha256
 ```
 
 - Repository assets include the version. Only Aminet uses stable filenames.
@@ -98,17 +98,17 @@ Beam68-0.6-plugin-sdk.zip.sha256
 5. Publish explicitly to the intended services, using the same output directory,
    tag and notes throughout. Keep receipts and verify the public release links.
 
-Example for 0.6, with a fresh output directory:
+Example for 0.7, with a fresh output directory:
 
 ```sh
 python3 scripts/release.py source --to gitlab,github --dry-run
 python3 scripts/release.py source --to gitlab,github --confirm-push
-python3 scripts/release.py build --output outputs/release-0.6-new
-python3 scripts/release.py check --output outputs/release-0.6-new
-python3 scripts/release.py prepare --output outputs/release-0.6-new \
-  --tag 0.6 --notes docs/RELEASE-NOTES.md
-python3 scripts/release.py publish --output outputs/release-0.6-new \
-  --tag 0.6 --notes docs/RELEASE-NOTES.md \
+python3 scripts/release.py build --output outputs/release-0.7-new
+python3 scripts/release.py check --output outputs/release-0.7-new
+python3 scripts/release.py prepare --output outputs/release-0.7-new \
+  --tag 0.7 --notes docs/RELEASE-NOTES.md
+python3 scripts/release.py publish --output outputs/release-0.7-new \
+  --tag 0.7 --notes docs/RELEASE-NOTES.md \
   --to gitlab,github --confirm-publish
 ```
 
@@ -145,16 +145,73 @@ the release. GitHub and GitLab assets retain their versioned names. The Aminet
 LHA is an unchanged copy of the verified runtime archive; renaming must not
 rebuild or modify its contents. Never submit the SDK ZIP as the application LHA.
 
+### Official upload policy and release review
+
+Reviewed 30 November 2026 against the official
+[uploading instructions](https://wiki.aminet.net/Uploading_instructions),
+[readme specification](https://wiki.aminet.net/The_Readme_file) and
+[directory tree](https://aminet.net/info/adt/tree). Review those pages again
+before future submissions; the checks encode the reviewed rules, not future
+policy changes.
+
+- Submit only material whose distribution is authorized. Check the application,
+  bundled plugins, icons, themes and notices, including third-party components.
+  Exclude unlicensed commercial software and incompatible licences, samples
+  taken from copyrighted recordings/broadcasts, modules covering copyrighted
+  songs, imagery copied from copyrighted sources, non-consensual portraits,
+  sexual content and obscene or abusive material. Do not bundle Workbench or other proprietary OS material.
+  GNU-covered software must include the required sources or written offer;
+  the project's MIT licence does not override another component's obligations.
+- Disclose any shareware, demo or other functional/distribution restrictions in
+  the readme. Beam68 is MIT-licensed; preserve that licence in its package.
+- Use stable, distinctive filenames. Aminet permits mixed case, preferring
+  mostly lowercase; keep the explicitly chosen Beam68.lha / Beam68.readme pair.
+  Each filename must fit 30 characters including its extension and use only
+  letters, digits, dots, underscores or hyphens. The base and case must match.
+- Aminet accepts several archive/media types; Beam68 deliberately uses LHA only.
+  Never substitute ZIP silently. DMS is prohibited; any separate disk-image
+  submission must use an accepted ADF form. Do not upload SDKs, logs or checksum
+  files alongside this application pair without their own appropriate readmes.
+- Inspect archive integrity with Unix LhA and compare extracted bytes with the
+  intended inventory. The shared packager verifies inventory, checksums and
+  directory separators; its standalone path now uses the same verified LHA
+  writer, including stored LHA when no compressor is configured.
+- Upload via FTP to main.aminet.net/new with anonymous login and the uploader's
+  readable email address. The tool refuses occupied incoming filenames and
+  preserves receipts; an acknowledged upload is still awaiting moderation.
+- Reuse the same filename for ordinary updates, increment Version and describe
+  the changes. Aim for no more than one routine Aminet update per week; check
+  the last submission and avoid repeated unchanged uploads. New submission
+  receipts record submitted_at_utc for this review. These are release-planning
+  checks, not a claim that a timer proves a release is appropriate.
+- For migration from differently named older packages, verify the exact old
+  Aminet paths and configure aminet_replaces explicitly. Do not guess or use
+  broad deletion patterns. A same-name update needs no Replaces field.
+
+Rights, licence compatibility, disclosure, meaningful version changes and upload
+cadence require review of the actual release. Automated validation cannot prove
+those facts. Use the reviewed package inventory and release history; do not
+claim that a passing format check alone establishes full policy compliance.
+
 ### Readme format
 
 Generate the readme with scripts/make-aminet-release.py through the release tool.
 Use plain ASCII text, readable indentation and lines no longer than 76 columns.
 Do not include Markdown links, heading markers or decorative Unicode separators.
 
+The `Short:` description must contain no more than **40 characters**, excluding
+`Short:` and its alignment padding. Describe the function without repeating Beam68, its version or target platform.
+If an upload requires a non-English language, mention that requirement in Short.
+The optional German Kurz field follows the same 40-character limit.
+Use concise printable ASCII text. Generation
+and upload preflight reject longer values; do not truncate them silently. This
+limit is separate from the 76-column readme line limit. See the
+[Aminet uploading instructions](http://wiki.aminet.net/Uploading_instructions).
+
 Header fields, in order:
 
 ```text
-Short:        Keyboard application launcher for OS 3.x
+Short:        Keyboard application launcher
 Author:       Beam68 contributors
 Uploader:     frossmant@icloud.com
 Type:         util/wb
@@ -164,6 +221,21 @@ Requires:     AmigaOS 3.0+, 68000+; TCP/IP for Aminet Browser
 Distribution: Aminet
 URL:          https://beam68.retrocs.org/
 ```
+
+The mandatory Aminet fields are Short, Uploader, Type and Architecture; Short
+must be the first line. Beam68 additionally requires its release Version.
+Uploader must be an unobfuscated email address. Type is util/wb, present in the
+official directory tree. Architecture describes compiled targets only: this
+package is m68k-amigaos, with an optional OS-version constraint; compatibility
+with other systems does not add target architectures. If Distribution is given,
+only Aminet and NoCD are valid values. Requires lists dependencies (using exact
+Aminet paths when applicable), plus relevant memory/chipset requirements.
+
+Headers end with a blank line and are followed by descriptive text. Files use
+LF alone, never CRLF; the official maximum is 78 characters per line and this
+generator deliberately wraps to 76. Preflight rejects malformed/duplicate
+headers, control characters, invalid metadata, mismatched version/contact,
+unexpected staging files and changed upload bytes before opening FTP.
 
 Follow the header with a short description and these sections:
 
@@ -224,6 +296,13 @@ be provisioned. Set LHA to a LHa-for-UNIX compression-capable executable for a
 smaller LH5 package; without it, the stored archive fallback needs no packer.
 There is no Mac signing/notarization target in this Amiga-only build.
 
+Optional aminet_replaces is a list of reviewed exact paths, for example
+`["util/wb/Beam68-0.1.lha"]` only if that differently named obsolete package
+has been verified. Empty is the normal default for stable-name updates. The
+standalone builder accepts repeated `--replaces category/subcategory/file`
+arguments. Replacement requests are part of the readme/manifest and affect
+Aminet's archive; they never move Git tags or alter existing release receipts.
+
 To enable Aminet preparation, set `aminet` to true and `uploader` to your real
 email contact. That contact appears in the public Aminet readme and is used for
 anonymous FTP login. Set `author` as appropriate. Leaving Aminet disabled is
@@ -260,20 +339,20 @@ To keep a new version separate from earlier artifacts and publication receipts,
 choose an output directory under `outputs/`:
 
 ```sh
-python3 scripts/release.py build --output outputs/release-0.6 --verbose
-python3 scripts/release.py check --output outputs/release-0.6
-python3 scripts/release.py prepare --output outputs/release-0.6 --tag 0.6
+python3 scripts/release.py build --output outputs/release-0.7 --verbose
+python3 scripts/release.py check --output outputs/release-0.7
+python3 scripts/release.py prepare --output outputs/release-0.7 --tag 0.7
 ```
 
-Pass the same `--output outputs/release-0.6` when publishing those artifacts.
+Pass the same `--output outputs/release-0.7` when publishing those artifacts.
 The four release assets go directly into that directory. Logs, manifests and
 receipts go into its `release/` subdirectory, including
-`outputs/release-0.6/release/build.log`. Without `--output`, the existing layout
+`outputs/release-0.7/release/build.log`. Without `--output`, the existing layout
 is unchanged. `outputs/release/` itself remains reserved for the original
 release state and cannot be selected as an artifact destination.
 
 `plan` only prints steps. `build` runs the catalogue check and portable tests,
-then builds all 17 native executables and verifies native provenance. It rejects common token/private-key formats and private credential files before
+then builds all 23 native executables and verifies native provenance. It rejects common token/private-key formats and private credential files before
 building, source pushes and package checks. Matched values are never printed. It checks
 all release input fingerprints before and after compilation and packaging.
 Inputs include code, tests, scripts, docs and website files. Source links and
@@ -283,10 +362,10 @@ the prepared release stale. Native runtime certification remains a separate task
 The only files packaged at the top level of outputs/ and uploaded to GitHub
 and GitLab tagged releases are:
 
-- Beam68-0.6.lha
-- Beam68-0.6.lha.sha256
-- Beam68-0.6-plugin-sdk.zip
-- Beam68-0.6-plugin-sdk.zip.sha256
+- Beam68-0.7.lha
+- Beam68-0.7.lha.sha256
+- Beam68-0.7-plugin-sdk.zip
+- Beam68-0.7-plugin-sdk.zip.sha256
 
 Names derive from VERSION. The LHA contains the runtime, bundled plugins,
 themes and notices. The SDK ZIP contains the standalone SDK, C/ARexx examples,
@@ -367,8 +446,8 @@ build. The default selection is gitlab,github. Distinct names are required. Omit
 remote tags, existing assets and Aminet receipts are preflighted before mutations.
 All destinations must use the same annotated tag object pointing to the prepared
 commit. Tags are never forced. The version and default unprefixed tag derive from VERSION.
-Beam68 uses explicit unprefixed tags: pass `prepare --tag 0.6` and
-`publish --tag 0.6` for the current release.
+Beam68 uses explicit unprefixed tags: pass `prepare --tag 0.7` and
+`publish --tag 0.7` for the current release.
 `--tag-message` sets its annotation and must match between preparation and publication.
 Package filenames and embedded app versions do not change with a tag override.
 Release titles use `Beam68 <version>`, while Git tags keep the exact version. Update version-specific website links before
@@ -417,6 +496,11 @@ not a recovery procedure. A changed manifest cannot reuse old receipts, and
 Use a separate checkout/output directory for subsequent releases.
 
 ## Testing and limits
+
+Use [automated Installer checks](INSTALLER_AUTOMATION.md) to drive the real
+previous/current packaged Novice installers in a disposable Workbench guest.
+The wrapper verifies archive hashes, exercises both uninstall choices and
+reinstall, records results and removes its private test inputs/profile afterward.
 
 `python3 tests/test_release_tool.py` uses temporary Git repositories, local
 artifacts and mocked APIs/FTP. It never publishes. Hosted adapters must also be
@@ -501,3 +585,8 @@ paths, including differently capitalized parent drawers. Run
 `python3 scripts/check-path-case.py` for source/runtime diagnostics, or pass
 `--runtime-only --root <extracted-Beam68-drawer>` to check an extracted package.
 The case-sensitive APFS validation procedure is in TEST_PLAN.md.
+
+Current development gates: [focused native automation](NATIVE_AUTOMATION.md)
+and [packaged Installer automation](INSTALLER_AUTOMATION.md), including the
+extended matrix for candidates with destination preflight. Keep dated evidence
+separate from historical validation and never overwrite published test inputs.

@@ -6,6 +6,7 @@
 #include <string.h>
 #include "plugin_walk.h"
 #include "plugin_common.h"
+#include "search_scope.h"
 struct BeamWalkFrame {
     struct BeamWalkFrame *parent;
     BPTR lock;struct FileInfoBlock *fib;
@@ -76,8 +77,10 @@ int beam_walk_next(struct BeamWalk *w,char *path,unsigned int cap,int *kind,int 
         if(!AddPart(path,f->fib->fib_FileName,cap)){w->unreadable++;continue;}
         if(excluded(w,path))continue;
         *kind=f->fib->fib_DirEntryType;*root=f->root;
-        if(*kind==ST_USERDIR && (w->config->max_depth<0 || f->depth<w->config->max_depth))
+        if(*kind==ST_USERDIR && (beam_config_root_depth(w->config,(w->override && *w->override)?-1:f->root)<0 || f->depth<beam_config_root_depth(w->config,(w->override && *w->override)?-1:f->root)))
             if(!push(w,path,f->depth+1,f->root))w->unreadable++;
+        if(*kind<0 && !beam_filename_patterns_match(f->fib->fib_FileName,
+            beam_config_root_patterns(w->config,(w->override && *w->override)?-1:f->root)))continue;
         return 1;
     }
 }

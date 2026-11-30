@@ -839,3 +839,306 @@ PMSG_RESTORE_DEFAULTS
 PMSG_DETAILED_ROWS
 Tvaradig lista
 ;Two-line rows
+
+PMSG_DIR_RULES
+Ladregler...
+
+PMSG_RULE_INHERIT
+Anvand globalt djup
+
+PMSG_RULE_LIMITED
+Begransat djup
+
+PMSG_RULE_UNLIMITED
+Obegransat djup
+
+PMSG_RULE_LEVELS
+Nivaer (0-16)
+
+PMSG_RULE_HINT
+Tomma monster anvander globala filnamnsmonster.
+
+PMSG_RULE_APPLY
+Tillampa
+
+PMSG_FIND_SETTINGS
+Hitta installning
+
+PMSG_SETTINGS_OPEN
+Oppna
+
+PMSG_EDIT_SEARCH
+Redigera sökning...
+
+PMSG_SEARCH_NAME
+Namn
+
+PMSG_SEARCH_QUERY
+Söktext
+
+PMSG_SEARCH_EDIT_HINT
+Verkställ ändrar; Använd/Spara bekräftar.
+
+PMSG_FIND_TARGET_0
+Snabbtangent
+
+PMSG_FIND_TARGET_1
+Indexkapacitet
+
+PMSG_FIND_TARGET_2
+Synliga resultat
+
+PMSG_FIND_TARGET_3
+Historik
+
+PMSG_FIND_TARGET_4
+Indexcache
+
+PMSG_FIND_TARGET_5
+Shell-kommandon
+
+PMSG_FIND_TARGET_6
+Kataloger
+
+PMSG_FIND_TARGET_7
+Katalogregler
+
+PMSG_FIND_TARGET_8
+Sökdjup
+
+PMSG_FIND_TARGET_9
+Filmönster
+
+PMSG_FIND_TARGET_10
+Undantagna kataloger
+
+PMSG_FIND_TARGET_11
+Sök ikoner
+
+PMSG_FIND_TARGET_12
+Sök körbara filer
+
+PMSG_FIND_TARGET_13
+Indexera filer
+
+PMSG_FIND_TARGET_14
+Indexera lådor
+
+PMSG_FIND_TARGET_15
+Tillägg
+
+PMSG_FIND_TARGET_16
+Tilläggstidsgräns
+
+PMSG_FIND_TARGET_17
+Temafärger
+
+PMSG_FIND_TARGET_18
+Temafil
+
+PMSG_FIND_TARGET_19
+Startartypsnitt
+
+PMSG_FIND_TARGET_20
+Teckenstorlek
+
+PMSG_FIND_TARGET_21
+Radavstånd
+
+PMSG_FIND_TARGET_22
+Hög kontrast
+
+PMSG_FIND_TARGET_23
+Större kontroller
+
+PMSG_FIND_TARGET_24
+Färre färger
+
+PMSG_FIND_TARGET_25
+Fönsterbredd
+
+PMSG_FIND_TARGET_26
+Fönsterhöjd
+
+PMSG_FIND_TARGET_27
+Detaljerade rader
+
+PMSG_FIND_TARGET_28
+Ikonförhandsvisning
+
+PMSG_FIND_TARGET_29
+Favoriter
+
+PMSG_FIND_TARGET_30
+Programgenvägar
+
+PMSG_FIND_TARGET_31
+Favorittangenter
+
+PMSG_FIND_TARGET_32
+Tillägg i RAM
+
+PMSG_FIND_TARGET_33
+Resultatgräns
+
+PMSG_FIND_TARGET_34
+Bläddringsgräns
+
+PMSG_FIND_TARGET_35
+Dolda resultat
+
+PMSG_FIND_TARGET_36
+Senaste dokument
+
+PMSG_FIND_TARGET_37
+ARexx-skript
+
+PMSG_FIND_TARGET_38
+Bokmärken
+
+PMSG_FIND_TARGET_39
+Öppna URL
+
+PMSG_FIND_WORDS_0
+Snabbtangent inställningar söka
+
+PMSG_FIND_WORDS_1
+Indexkapacitet inställningar söka
+
+PMSG_FIND_WORDS_2
+Synliga resultat inställningar söka
+
+PMSG_FIND_WORDS_3
+Historik inställningar söka
+
+PMSG_FIND_WORDS_4
+Indexcache inställningar söka
+
+PMSG_FIND_WORDS_5
+Shell-kommandon inställningar söka
+
+PMSG_FIND_WORDS_6
+Kataloger inställningar söka
+
+PMSG_FIND_WORDS_7
+Katalogregler inställningar söka
+
+PMSG_FIND_WORDS_8
+Sökdjup inställningar söka
+
+PMSG_FIND_WORDS_9
+Filmönster inställningar söka
+
+PMSG_FIND_WORDS_10
+Undantagna kataloger inställningar söka
+
+PMSG_FIND_WORDS_11
+Sök ikoner inställningar söka
+
+PMSG_FIND_WORDS_12
+Sök körbara filer inställningar söka
+
+PMSG_FIND_WORDS_13
+Indexera filer inställningar söka
+
+PMSG_FIND_WORDS_14
+Indexera lådor inställningar söka
+
+PMSG_FIND_WORDS_15
+Tillägg inställningar söka
+
+PMSG_FIND_WORDS_16
+Tilläggstidsgräns inställningar söka
+
+PMSG_FIND_WORDS_17
+Temafärger inställningar söka
+
+PMSG_FIND_WORDS_18
+Temafil inställningar söka
+
+PMSG_FIND_WORDS_19
+Startartypsnitt inställningar söka
+
+PMSG_FIND_WORDS_20
+Teckenstorlek inställningar söka
+
+PMSG_FIND_WORDS_21
+Radavstånd inställningar söka
+
+PMSG_FIND_WORDS_22
+Hög kontrast inställningar söka
+
+PMSG_FIND_WORDS_23
+Större kontroller inställningar söka
+
+PMSG_FIND_WORDS_24
+Färre färger inställningar söka
+
+PMSG_FIND_WORDS_25
+Fönsterbredd inställningar söka
+
+PMSG_FIND_WORDS_26
+Fönsterhöjd inställningar söka
+
+PMSG_FIND_WORDS_27
+Detaljerade rader inställningar söka
+
+PMSG_FIND_WORDS_28
+Ikonförhandsvisning inställningar söka
+
+PMSG_FIND_WORDS_29
+Favoriter inställningar söka
+
+PMSG_FIND_WORDS_30
+Programgenvägar inställningar söka
+
+PMSG_FIND_WORDS_31
+Favorittangenter inställningar söka
+
+PMSG_FIND_WORDS_32
+Tillägg i RAM inställningar söka
+
+PMSG_FIND_WORDS_33
+Resultatgräns inställningar söka
+
+PMSG_FIND_WORDS_34
+Bläddringsgräns inställningar söka
+
+PMSG_FIND_WORDS_35
+Dolda resultat inställningar söka
+
+PMSG_FIND_WORDS_36
+Senaste dokument inställningar söka
+
+PMSG_FIND_WORDS_37
+ARexx-skript inställningar söka
+
+PMSG_FIND_WORDS_38
+Bokmärken inställningar söka
+
+PMSG_FIND_WORDS_39
+Öppna URL inställningar söka
+
+PMSG_AMINOTIS
+AmiNotis-notiser
+
+PMSG_FIND_AMINOTIS
+AmiNotis-notiser
+
+PMSG_FIND_AMINOTIS_WORDS
+notiser hämtning meddelanden
+
+PMSG_PAGE_NOTIFICATIONS
+Notiser
+
+PMSG_NOTIFY_SERVICE
+Kräver att den lokala AmiNotis-tjänsten körs.
+
+PMSG_NOTIFY_DOWNLOADS
+Hämtningar: klara eller misslyckade.
+
+PMSG_NOTIFY_INDEXING
+Manuell indexering: klar eller ofullständig.
+
+PMSG_NOTIFY_QUIET
+Automatiska sökningar och avbrott ger ingen notis.

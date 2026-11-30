@@ -53,7 +53,10 @@ static unsigned long fingerprint(const struct BeamConfig *c)
     h=hash_number(h,(unsigned long)c->index_modules);
     h=hash_string(h,c->bookmark_files);
     h=hash_string(h,c->file_patterns);
-    for (i=0;i<c->dir_count;i++) h=hash_string(h,c->dirs[i]);
+    for (i=0;i<c->dir_count;i++) {
+        h=hash_string(h,c->dirs[i]);h=hash_number(h,(unsigned long)(c->dir_depth[i]+2));
+        h=hash_string(h,c->dir_patterns[i]);
+    }
     h=hash_number(h,(unsigned long)c->excluded_dir_count);
     for (i=0;i<c->excluded_dir_count;i++) h=hash_string(h,c->excluded_dirs[i]);
     return h;
@@ -169,7 +172,7 @@ static int cache_load_into(const struct BeamConfig *c,struct BeamIndex *x,const 
             ((kind==BEAM_ITEM_VOLUME)!=(root==BEAM_ROOT_NONE)) ||
             !unescape_path(path_text,item_path,sizeof(item_path)) ||
             strchr(item_path,'"') || strchr(item_path,'*')) goto out;
-        if (kind==BEAM_ITEM_QUERY && (strncmp(item_path,"QUERY:",6) || !item_title[0])) goto out;
+        if (kind==BEAM_ITEM_QUERY && ((strncmp(item_path,"QUERY:",6) && strncmp(item_path,"SEARCH:",7)) || !item_title[0])) goto out;
         if (kind==BEAM_ITEM_SNIPPET && !item_title[0]) goto out;
         index=beam_index_add(x,item_path,kind,(int)root,&created);
         if (index<0 || !created) {
@@ -287,7 +290,7 @@ int beam_cache_save(const struct BeamConfig *c,const struct BeamIndex *x,
             it->kind==BEAM_ITEM_ASSIGN ||
             !it->path || !it->path[0] ||
             strchr(it->path,'"') || strchr(it->path,'*')) { ok=0; break; }
-        if(it->kind==BEAM_ITEM_QUERY && (strncmp(it->path,"QUERY:",6) || !it->title || !it->title[0])){ok=0;break;}
+        if(it->kind==BEAM_ITEM_QUERY && ((strncmp(it->path,"QUERY:",6) && strncmp(it->path,"SEARCH:",7)) || !it->title || !it->title[0])){ok=0;break;}
         escape_path(it->path,escaped);
         sprintf(line,"%d\t%u\t%s",(int)it->kind,(unsigned int)it->root,escaped);
         if (it->title) {

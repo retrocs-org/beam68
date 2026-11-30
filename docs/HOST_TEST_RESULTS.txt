@@ -1,3 +1,6 @@
+Validation records below are dated historical snapshots. For current scope,
+read BUILD_STATUS.md and the newest dated entries at the end of this file.
+
 gcc -std=c89 -O2 -Wall -Wextra -Werror -Iinclude -o build/test_core tests/test_core.c src/matcher.c src/calc_engine.c src/protocol.c
 ./build/test_core
 All portable core tests passed.
@@ -108,3 +111,52 @@ PASS: strict native compilation of the extended benchmark and guarded runner.
 Independent case-sensitive APFS package extraction and source build also passed.
 Native large-index timings remain pending; no timing result is claimed.
 Evidence: outputs/testing/0.6-scale-case/.
+
+2026-11-28: Aminet upload-policy compliance
+PASS: complete host suite and 69 final release-tool tests. Checks cover Short
+length/content, required headers, LF-only text and line length, uploader,
+Type/Architecture/Distribution, paired filenames, explicit replacement paths,
+pre-FTP inventory/hash validation and verified standalone LHA without ZIP fallback.
+The combined release guide records official upload/readme rules and review of
+rights/licences, restrictions, meaningful version changes and routine weekly
+cadence. Those semantic checks are not proved by metadata validation.
+No existing 0.6 artifact or publication receipt was changed or resubmitted.
+Selected evidence: outputs/testing/aminet-upload-policy/.
+
+2026-11-29: Unattended real Installer automation
+PASS: complete host suite, including eight new archive/isolation regressions
+and 69 release-tool tests (one expected skip). Checks cover historical archive
+separators, unsafe/duplicate/conflicting paths, malformed/truncated/oversized
+members, hash rejection before extraction, extracted-content comparison and
+compact report collection without retaining the licensed OS. Strict native
+68000 automation builds and two final disposable Installer lifecycles passed.
+Evidence: outputs/testing/automated-installer-20261129-verified/.
+
+Unreleased final checks — 29 November 2026
+PASS: complete make host-test, including all portable C regressions, catalogs,
+SDK/runtime metadata, independent plugin versions, source hygiene, website and
+69 release-tool tests (one expected skip). Installer archive/isolation tests: 8.
+PASS: strict native m68000 build with warnings as errors; 23 binary hashes
+recorded and verified. Compact evidence: outputs/testing/eight-host-final/.
+
+30 November 2026 — Unreleased next batch
+Full make host-test: PASS, including control-message bounds/ownership,
+notification config default/persistence, sliced-search support, saved-search
+editing, bounded local text preview, retained checksum verification, portable
+update fault/recovery and both Installer generator isolation checks.
+Release-tool matrix: 69 tests, one expected skip.
+Catalog freshness, guides, independent plugin versions, website rendering,
+source hygiene, archive rules and icons passed.
+Detailed private log: outputs/testing/next-eight/host-tests.log
+
+30 November 2026 — Dedicated Notifications section
+Full host suite, translation freshness, guide/help-node links, independent
+plugin versions, website rendering and source hygiene: PASS. Strict build and
+native source/binary provenance: PASS. Native layout/navigation rerun pending
+shared launcher availability. Reports: outputs/testing/notification-section/.
+
+30 November 2026 — Beam68 0.7 release
+Full host suite: PASS, including 69 release-tool cases (one expected skip),
+source safety, package paths, independent versions, catalogs, eleven Help nodes,
+website 0.7 source metadata and current feature FAQs. Strict native build and
+source/binary provenance: PASS. Report: outputs/testing/0.7-validation/.

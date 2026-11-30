@@ -34,4 +34,10 @@ int beam_filename_patterns_match(const char *name,const char *patterns);
 int beam_path_is_excluded(const char *path,
                           const char excluded[][BEAM_MAX_PATH],int count);
 
+/* Named local searches are favorite records; loading them never executes. */
+int beam_saved_search_valid(const char *query);
+int beam_saved_search_make(const char *name,const char *query,char *out,unsigned int cap);
+int beam_saved_search_parse(const char *path,char *name,unsigned int name_cap,char *query,unsigned int query_cap);
+struct BeamFavorites;
+int beam_saved_search_edit(struct BeamFavorites *favorites,int index,const char *name,const char *query);
 #endif

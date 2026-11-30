@@ -173,3 +173,45 @@ PLMSG_MUSIC_PREFERRED (85//)
  | Preferred: 
 PLMSG_DATE_WEEKDAY (86//)
 %04d-%02d-%02d is %s
+
+PLMSG_AMINET_CHECKING (87//)
+Checking downloaded data...
+
+PLMSG_AMINET_CHECK_TITLE (88//)
+Aminet checking partial - %d%%
+
+PLMSG_AMINET_PARTIAL_EMPTY (89//)
+No retained partial downloads in the configured drawer.
+
+PLMSG_AMINET_PARTIAL_ALL (90//)
+All retained downloads
+
+PLMSG_AMINET_PARTIAL_PREVIOUS (91//)
+Previous partial downloads
+
+PLMSG_AMINET_PARTIAL_MORE (92//)
+More partial downloads
+
+PLMSG_AMINET_PARTIAL_RESUME (93//)
+Resume download (checks data and asks first)
+
+PLMSG_AMINET_PARTIAL_DISCARD (94//)
+Discard this partial...
+
+PLMSG_AMINET_PARTIAL_RETAINED (95//)
+Retained partial downloads
+
+PLMSG_AMINET_PARTIAL_BYTES (96//)
+Retained: %lu / %lu bytes; checked again before resume.
+
+PLMSG_AMINET_PARTIAL_PROMPT (97//)
+Discard this partial only?\n%s\nThe completed archive is not removed.
+
+PLMSG_AMINET_PARTIAL_BUTTONS (98//)
+Discard|Cancel
+
+PLMSG_DOWNLOAD_NOTIFY_OK (99//)
+Aminet download complete
+
+PLMSG_DOWNLOAD_NOTIFY_ERROR (100//)
+Aminet download failed

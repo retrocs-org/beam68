@@ -97,7 +97,7 @@ int beam_plugin_query_readonly(const char *id,const char *s)
     if(!*s)return 0;
     if(!strcmp(id,"org.beam68.amihass"))return !verb(s,"do");
     if(!strcmp(id,"org.beam68.wikipedia"))return 1;
-    if(!strcmp(id,"org.beam68.aminetbrowser"))return verb(s,"search")||verb(s,"page")||verb(s,"info")||verb(s,"read")||verb(s,"help");
+    if(!strcmp(id,"org.beam68.aminetbrowser"))return verb(s,"search")||verb(s,"page")||verb(s,"info")||verb(s,"read")||verb(s,"partials")||verb(s,"partial")||verb(s,"help");
     if(!strcmp(id,"org.beam68.musiclibrary")||!strcmp(id,"org.beam68.whdload"))return !verb(s,"play");
     if(!strcmp(id,"org.beam68.dateutilities")||!strcmp(id,"org.beam68.developertools"))return 1;
     if(!strcmp(id,"org.beam68.taskmanager"))return verb(s,"list")||verb(s,"tasks");

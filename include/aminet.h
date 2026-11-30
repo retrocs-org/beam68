@@ -1,6 +1,21 @@
 #ifndef BEAM68_AMINET_H
 #define BEAM68_AMINET_H
 #include <stdio.h>
+#define BEAM_AMINET_ETAG 128
+struct BeamAminetPartial { unsigned long offset,total,hash;char etag[BEAM_AMINET_ETAG]; };
+struct BeamAminetResponse { int status;long length;unsigned long total;char etag[BEAM_AMINET_ETAG]; };
+int beam_aminet_strong_etag(const char *tag);
+unsigned long beam_aminet_partial_hash(unsigned long hash,const unsigned char *bytes,unsigned int count);
+/* info reads only bounded metadata; it does not certify the partial bytes. */
+int beam_aminet_partial_info(const char *part,char *remote,unsigned int cap,struct BeamAminetPartial *state);
+/* 1 checked, 0 invalid, -1 cancelled; never modifies retained files. */
+int beam_aminet_partial_load_progress(const char *remote,const char *part,struct BeamAminetPartial *state,
+                                    int (*progress)(unsigned long,unsigned long));
+int beam_aminet_partial_load(const char *remote,const char *part,struct BeamAminetPartial *state);
+int beam_aminet_partial_save(const char *remote,const char *part,const struct BeamAminetPartial *state);
+void beam_aminet_partial_forget(const char *part);
+int beam_aminet_response_header(const char *header,unsigned long limit,unsigned long offset,
+    unsigned long expected_total,const char *expected_tag,struct BeamAminetResponse *response);
 #define BEAM_AMINET_PATH 97
 #define BEAM_AMINET_QUERY 81
 #define BEAM_AMINET_ROWS 6

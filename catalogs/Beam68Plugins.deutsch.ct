@@ -260,3 +260,45 @@ PLMSG_MUSIC_PREFERRED
 PLMSG_DATE_WEEKDAY
 %04d-%02d-%02d ist ein %s
 ;%04d-%02d-%02d is %s
+
+PLMSG_AMINET_CHECKING
+Heruntergeladene Daten prüfen...
+
+PLMSG_AMINET_CHECK_TITLE
+Aminet prüft Teildatei - %d%%
+
+PLMSG_AMINET_PARTIAL_EMPTY
+Keine gespeicherten Teildateien im Download-Verzeichnis.
+
+PLMSG_AMINET_PARTIAL_ALL
+Alle gespeicherten Downloads
+
+PLMSG_AMINET_PARTIAL_PREVIOUS
+Vorherige Teildownloads
+
+PLMSG_AMINET_PARTIAL_MORE
+Weitere Teildownloads
+
+PLMSG_AMINET_PARTIAL_RESUME
+Download fortsetzen (prüft und fragt zuerst)
+
+PLMSG_AMINET_PARTIAL_DISCARD
+Diese Teildatei verwerfen...
+
+PLMSG_AMINET_PARTIAL_RETAINED
+Gespeicherte Teildownloads
+
+PLMSG_AMINET_PARTIAL_BYTES
+Gespeichert: %lu / %lu Bytes; Prüfung vor Fortsetzung.
+
+PLMSG_AMINET_PARTIAL_PROMPT
+Nur diese Teildatei verwerfen?\n%s\nDas vollständige Archiv bleibt erhalten.
+
+PLMSG_AMINET_PARTIAL_BUTTONS
+Verwerfen|Abbrechen
+
+PLMSG_DOWNLOAD_NOTIFY_OK
+Aminet-Download abgeschlossen
+
+PLMSG_DOWNLOAD_NOTIFY_ERROR
+Aminet-Download fehlgeschlagen

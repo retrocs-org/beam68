@@ -4,6 +4,23 @@ Website changes are tracked separately from the application’s CHANGELOG.md in 
 Version headings correspond to the application version documented by the site;
 they do not indicate that the website has been deployed.
 
+## 0.7
+
+### Features
+
+- Describe optional AmiNotis notifications for download results and manually requested indexing results, with quiet automatic scans/cancellations and local service presentation rules.
+
+- Document 0.7 work on local text previews, editable saved searches and retained Aminet downloads in the application guides.
+
+
+### Enhancements
+
+- Refresh feature FAQs for retained Aminet transfers, saved-search editing, per-drawer rules, result inspection, AmiNotis and interrupted-update recovery.
+
+- Update the Preferences documentation for the dedicated Notifications section.
+
+- Synchronize independent plugin versions with the release manifests; website deployment remains separate.
+
 ## 0.6
 
 ### Features

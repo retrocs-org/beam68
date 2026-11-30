@@ -285,4 +285,105 @@ const char *const beam68prefs_strings[BEAM68PREFS_STRING_COUNT]={
     "Extra search words and custom launch actions.", /* PMSG_APPLICATION_SHORTCUTS_HELP */
     "Restore defaults", /* PMSG_RESTORE_DEFAULTS */
     "Two-line rows", /* PMSG_DETAILED_ROWS */
+    "Drawer rules...", /* PMSG_DIR_RULES */
+    "Use global depth", /* PMSG_RULE_INHERIT */
+    "Limited depth", /* PMSG_RULE_LIMITED */
+    "Unlimited depth", /* PMSG_RULE_UNLIMITED */
+    "Levels (0-16)", /* PMSG_RULE_LEVELS */
+    "Empty patterns use the global filename patterns.", /* PMSG_RULE_HINT */
+    "Apply", /* PMSG_RULE_APPLY */
+    "Find settings...", /* PMSG_FIND_SETTINGS */
+    "Open", /* PMSG_SETTINGS_OPEN */
+    "Edit search...", /* PMSG_EDIT_SEARCH */
+    "Name", /* PMSG_SEARCH_NAME */
+    "Query", /* PMSG_SEARCH_QUERY */
+    "Apply stages edits; main Use/Save commits them.", /* PMSG_SEARCH_EDIT_HINT */
+    "Hotkey", /* PMSG_FIND_TARGET_0 */
+    "Index capacity", /* PMSG_FIND_TARGET_1 */
+    "Visible results", /* PMSG_FIND_TARGET_2 */
+    "History", /* PMSG_FIND_TARGET_3 */
+    "Index cache", /* PMSG_FIND_TARGET_4 */
+    "Shell commands", /* PMSG_FIND_TARGET_5 */
+    "Directories", /* PMSG_FIND_TARGET_6 */
+    "Drawer rules", /* PMSG_FIND_TARGET_7 */
+    "Scan depth", /* PMSG_FIND_TARGET_8 */
+    "Filename patterns", /* PMSG_FIND_TARGET_9 */
+    "Excluded drawers", /* PMSG_FIND_TARGET_10 */
+    "Scan icons", /* PMSG_FIND_TARGET_11 */
+    "Scan executables", /* PMSG_FIND_TARGET_12 */
+    "Index files", /* PMSG_FIND_TARGET_13 */
+    "Index drawers", /* PMSG_FIND_TARGET_14 */
+    "Plugins", /* PMSG_FIND_TARGET_15 */
+    "Plugin timeout", /* PMSG_FIND_TARGET_16 */
+    "Theme palette", /* PMSG_FIND_TARGET_17 */
+    "Theme file", /* PMSG_FIND_TARGET_18 */
+    "Launcher font", /* PMSG_FIND_TARGET_19 */
+    "Font size", /* PMSG_FIND_TARGET_20 */
+    "Row spacing", /* PMSG_FIND_TARGET_21 */
+    "High contrast", /* PMSG_FIND_TARGET_22 */
+    "Larger gadgets", /* PMSG_FIND_TARGET_23 */
+    "Reduced colors", /* PMSG_FIND_TARGET_24 */
+    "Window width", /* PMSG_FIND_TARGET_25 */
+    "Window height", /* PMSG_FIND_TARGET_26 */
+    "Detailed rows", /* PMSG_FIND_TARGET_27 */
+    "Icon preview", /* PMSG_FIND_TARGET_28 */
+    "Favorites", /* PMSG_FIND_TARGET_29 */
+    "Application shortcuts", /* PMSG_FIND_TARGET_30 */
+    "Favorite keys", /* PMSG_FIND_TARGET_31 */
+    "Plugin RAM copies", /* PMSG_FIND_TARGET_32 */
+    "Result limit", /* PMSG_FIND_TARGET_33 */
+    "Browse limit", /* PMSG_FIND_TARGET_34 */
+    "Hidden results", /* PMSG_FIND_TARGET_35 */
+    "Recent documents", /* PMSG_FIND_TARGET_36 */
+    "ARexx scripts", /* PMSG_FIND_TARGET_37 */
+    "Bookmarks", /* PMSG_FIND_TARGET_38 */
+    "Open URL", /* PMSG_FIND_TARGET_39 */
+    "shortcut keyboard open launcher", /* PMSG_FIND_WORDS_0 */
+    "maximum items memory limit", /* PMSG_FIND_WORDS_1 */
+    "rows search list", /* PMSG_FIND_WORDS_2 */
+    "recent ranking learning", /* PMSG_FIND_WORDS_3 */
+    "startup speed disk", /* PMSG_FIND_WORDS_4 */
+    "execute command console", /* PMSG_FIND_WORDS_5 */
+    "drawers indexing roots", /* PMSG_FIND_WORDS_6 */
+    "per directory depth filename patterns", /* PMSG_FIND_WORDS_7 */
+    "indexing recursion unlimited levels", /* PMSG_FIND_WORDS_8 */
+    "indexing files filter", /* PMSG_FIND_WORDS_9 */
+    "indexing privacy ignore directories", /* PMSG_FIND_WORDS_10 */
+    "indexing applications workbench", /* PMSG_FIND_WORDS_11 */
+    "indexing applications shell", /* PMSG_FIND_WORDS_12 */
+    "documents search", /* PMSG_FIND_WORDS_13 */
+    "folders search", /* PMSG_FIND_WORDS_14 */
+    "enable disable priority import settings", /* PMSG_FIND_WORDS_15 */
+    "seconds slow network", /* PMSG_FIND_WORDS_16 */
+    "appearance colors mocha restore", /* PMSG_FIND_WORDS_17 */
+    "appearance import export", /* PMSG_FIND_WORDS_18 */
+    "appearance text accessibility", /* PMSG_FIND_WORDS_19 */
+    "appearance text accessibility", /* PMSG_FIND_WORDS_20 */
+    "appearance text accessibility", /* PMSG_FIND_WORDS_21 */
+    "appearance selection accessibility", /* PMSG_FIND_WORDS_22 */
+    "appearance preferences accessibility", /* PMSG_FIND_WORDS_23 */
+    "appearance low depth screen", /* PMSG_FIND_WORDS_24 */
+    "appearance layout dimensions", /* PMSG_FIND_WORDS_25 */
+    "appearance layout dimensions", /* PMSG_FIND_WORDS_26 */
+    "appearance two lines paths results", /* PMSG_FIND_WORDS_27 */
+    "appearance selected result", /* PMSG_FIND_WORDS_28 */
+    "pinned saved searches groups", /* PMSG_FIND_WORDS_29 */
+    "aliases words custom actions", /* PMSG_FIND_WORDS_30 */
+    "quick launch shortcuts", /* PMSG_FIND_WORDS_31 */
+    "cache memory execution", /* PMSG_FIND_WORDS_32 */
+    "search results kept", /* PMSG_FIND_WORDS_33 */
+    "drawer entries", /* PMSG_FIND_WORDS_34 */
+    "privacy history limit", /* PMSG_FIND_WORDS_35 */
+    "history limit", /* PMSG_FIND_WORDS_36 */
+    "sources rexx index", /* PMSG_FIND_WORDS_37 */
+    "sources browser url files", /* PMSG_FIND_WORDS_38 */
+    "sources browser command", /* PMSG_FIND_WORDS_39 */
+    "AmiNotis notifications", /* PMSG_AMINOTIS */
+    "AmiNotis notifications", /* PMSG_FIND_AMINOTIS */
+    "notifications download indexing alerts", /* PMSG_FIND_AMINOTIS_WORDS */
+    "Notifications", /* PMSG_PAGE_NOTIFICATIONS */
+    "Requires the running local AmiNotis service.", /* PMSG_NOTIFY_SERVICE */
+    "Downloads: completed or failed.", /* PMSG_NOTIFY_DOWNLOADS */
+    "Manual indexing: complete or incomplete.", /* PMSG_NOTIFY_INDEXING */
+    "Automatic scans and cancellations stay quiet.", /* PMSG_NOTIFY_QUIET */
 };

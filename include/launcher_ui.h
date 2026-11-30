@@ -37,4 +37,6 @@ int beam_hit_result(int y, int row_top, int lineheight,
 unsigned int beam_text_line(const char *text,unsigned int fit,unsigned int *next);
 /* Complete a literal local-name prefix; preserves typed case and scope. */
 int beam_inline_complete(const char *typed,const char *name,char *out,unsigned int capacity);
+/* All whitespace-separated words must occur in either label or keywords. */
+int beam_settings_match(const char *query,const char *label,const char *keywords);
 #endif

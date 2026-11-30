@@ -193,7 +193,7 @@ Favorites full or invalid path
 MSG_FAV_SAVE_FAILED (95//)
 Could not save favorites to ENVARC:
 MSG_FAV_ENV_FAILED (96//)
-Saved permanent favorites; ENV: write failed
+Saved, but session favorites could not be updated.
 MSG_FAV_PINNED (97//)
 Pinned (F6 to unpin)
 MSG_FAV_UNPINNED (98//)
@@ -424,3 +424,159 @@ Enter: %s | Tab: Actions
 
 MSG_RESULT_UNAVAILABLE (203//)
 Unavailable: %s. Reconnect its volume, then press F2 to rescan.
+
+MSG_ACTION_DETAILS (204//)
+Result details...
+
+MSG_ACTION_SAVE_SEARCH (205//)
+Save search...
+
+MSG_ACTION_PREVIEW (206//)
+Text preview...
+
+MSG_SEARCH_SAVE_LOCAL (207//)
+Save a local search first; commands and plugin actions cannot be saved here.
+
+MSG_SEARCH_SAVE_FULL (208//)
+Free an index/favorite slot before saving this search.
+
+MSG_SEARCH_SAVE_NAME (209//)
+Use a short name; the complete saved search must fit in a favorite.
+
+MSG_SEARCH_SAVE_DUPLICATE (210//)
+A saved search with this name already exists. Choose another name.
+
+MSG_SEARCH_SAVED (211//)
+Search saved. Find it by name or under fav:Searches.
+
+MSG_DETAILS_MEMORY (212//)
+Not enough memory for result details.
+
+MSG_DETAILS_UNAVAILABLE (213//)
+Unavailable
+
+MSG_DETAILS_BYTES (214//)
+%ld bytes
+
+MSG_DETAILS_DRAWER_VOLUME (215//)
+Drawer / volume
+
+MSG_KIND_SEARCH (216//)
+Saved search
+
+MSG_KIND_FILE (217//)
+File
+
+MSG_KIND_DRAWER (218//)
+Drawer
+
+MSG_KIND_GAME (219//)
+WHDLoad game
+
+MSG_KIND_BOOKMARK (220//)
+Bookmark
+
+MSG_KIND_SNIPPET (221//)
+Snippet
+
+MSG_KIND_SCRIPT (222//)
+ARexx script
+
+MSG_KIND_MUSIC (223//)
+Music
+
+MSG_KIND_VOLUME (224//)
+Volume
+
+MSG_KIND_ASSIGN (225//)
+Assign
+
+MSG_KIND_APPLICATION (226//)
+Application
+
+MSG_MATCH_PINNED (227//)
+Pinned favorite
+
+MSG_MATCH_RECENT (228//)
+Recently launched
+
+MSG_MATCH_CATEGORY (229//)
+Selected search category
+
+MSG_DETAILS_BODY (230//)
+Name: %s\n\nType: %s\n\nPath: %s\n\nSize: %s\nModified: %s\n\nMatch: %s\nFavorite: %s\nLearned usage bonus: %u\n
+
+MSG_DETAILS_QUERY (231//)
+\nLoads query: %s\nEnter on the saved result only loads the query.\n
+
+MSG_PREVIEW_BODY (232//)
+%s\n\nFirst 4 KB of local text; Guide commands are never executed.\n\n
+
+MSG_PREVIEW_BINARY (233//)
+This file contains binary data; no text preview.
+
+MSG_PREVIEW_READ_FAILED (234//)
+Cannot read this text file.
+
+MSG_PREVIEW_LIMIT (235//)
+\n[Preview limited to the beginning of the file]
+
+MSG_PREVIEW_TITLE (236//)
+Beam68 - Text preview
+
+MSG_DETAILS_TITLE (237//)
+Beam68 - Result details
+
+MSG_DETAILS_YES (238//)
+Yes
+
+MSG_DETAILS_NO (239//)
+No
+
+MSG_SEARCH_LOADED (240//)
+Saved search loaded. Enter launches the selected result.
+
+MSG_QUERY_LOADED (241//)
+Saved query loaded. Press Enter to search; enable its plugin if needed.
+
+MSG_MATCH_REASON_0 (242//)
+Category or history filter
+
+MSG_SEARCH_NAMING (243//)
+Name this search. Enter saves; Escape cancels.
+
+MSG_MATCH_CLASS_0 (244//)
+Subsequence match
+
+MSG_MATCH_CLASS_1 (245//)
+Near spelling match
+
+MSG_MATCH_CLASS_2 (246//)
+Substring match
+
+MSG_MATCH_CLASS_3 (247//)
+Initials or all search words
+
+MSG_MATCH_CLASS_4 (248//)
+Word-boundary match
+
+MSG_MATCH_CLASS_5 (249//)
+Extra search words
+
+MSG_MATCH_CLASS_6 (250//)
+Name prefix
+
+MSG_MATCH_CLASS_7 (251//)
+Exact name
+
+MSG_LOCAL_SEARCHING (252//)
+Searching local index... You can keep typing.
+
+MSG_UPDATE_PENDING (253//)
+An update is unfinished. Run Install to recover the previous files before starting Beam68.
+
+MSG_NOTIFY_INDEX_OK (254//)
+Indexing complete
+
+MSG_NOTIFY_INDEX_ERROR (255//)
+Indexing incomplete

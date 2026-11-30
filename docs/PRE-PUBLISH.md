@@ -1,11 +1,25 @@
-# Before publishing Beam68 0.6
+# Before publishing Beam68
 
 Work from the reviewed Git checkout. Commit the final source and documentation
-before publication. The app stays at 0.6 unless its version is explicitly changed.
-Version 0.6 is a new release. Build and verify new packages for its own tag;
-keep published 0.5 assets and release history unchanged.
+before publication. The current release is 0.7.
+Build and verify each new version for its own tag. Keep all published assets,
+release history and submission receipts unchanged; do not reuse a released
+version number for changed packages.
 
 ## Automated gates
+
+- Aminet `Short:` values must contain 1–40 printable ASCII characters, excluding
+  the field name and alignment padding. Generation and upload preflight enforce
+  the limit before connecting to Aminet. Short describes function, not the app
+  name, version or platform.
+- Review the official Aminet upload and readme rules linked from RELEASING.md
+  before submission. Verify rights/licences and restrictions for all bundled
+  material, actual version changes, weekly routine cadence and any exact legacy
+  replacement paths. Format validation cannot establish those facts.
+- Aminet preflight checks required headers, Type/Architecture/Distribution,
+  readable uploader contact, release version, LF-only text, the 78-column limit,
+  matching filenames of at most 30 allowed characters, exact staging contents
+  and manifest hashes. Archive creation uses the verified LHA writer.
 
 - Run the release build with a fresh output directory, then check that same
   directory. Review its release/build.log and build.json.
@@ -19,6 +33,12 @@ keep published 0.5 assets and release history unchanged.
   Never reuse stale build metadata after source or documentation changes.
 
 ## Final native checks
+
+Run the [automated real Installer lifecycle](INSTALLER_AUTOMATION.md) for the
+previous published archive and current candidate. It drives Novice dialogs in a
+disposable AmigaMac guest and checks install, upgrade, both uninstall choices and
+reinstall without manual confirmation. Its configured-hotkey check does not
+replace a physical keypress check.
 
 1. Using the final installer, test Novice install, update while the resident is
    running, uninstall with Remove settings, and reinstall. Verify six enabled
@@ -66,3 +86,14 @@ settings, reinstall and fresh defaults passed. Both uninstall paths stopped an
 active test clipboard recorder. See NATIVE_TEST_RESULTS.txt and BUILD_STATUS.md.
 Final build/check/prepare must bind these reviewed sources to the final commit;
 preparation does not publish a release or submit to Aminet.
+
+Current development gates: [focused native automation](NATIVE_AUTOMATION.md)
+and [packaged Installer automation](INSTALLER_AUTOMATION.md), including the
+extended matrix for candidates with destination preflight. Keep dated evidence
+separate from historical validation and never overwrite published test inputs.
+
+Current 0.7 validation: the published 0.6-to-0.7 extended GUI/Shell lifecycle,
+failed-update rollback and final nine-group feature suite passed. Notifications
+navigation and 640x200/256/400 layouts passed. See BUILD_STATUS.md and the dated
+native evidence. Build once from the reviewed committed source and publish the
+same verified packages; never replace the published 0.6 assets.

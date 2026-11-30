@@ -14,6 +14,89 @@ from pathlib import Path
 class ReleaseError(RuntimeError):
     pass
 
+AMINET_SHORT_MAX = 40
+
+def validate_aminet_short(data):
+    """Check the description value, excluding the field name and padding."""
+    try:
+        lines=data.decode('ascii').splitlines()
+    except (UnicodeDecodeError,AttributeError):
+        raise ReleaseError('Aminet readme must be ASCII') from None
+    descriptions=[]
+    for line in lines:
+        if not line.strip():break
+        if line.startswith('Short:'):descriptions.append(line[6:].strip())
+    if len(descriptions)!=1:
+        raise ReleaseError('Aminet readme requires exactly one Short: header')
+    short=descriptions[0]
+    if not short or len(short)>AMINET_SHORT_MAX or any(ord(c)<32 or ord(c)>126 for c in short):
+        raise ReleaseError('Aminet Short: description must contain 1 to 40 printable ASCII characters')
+    return short
+
+def validate_aminet_filename(name):
+    if not isinstance(name,str) or len(name)>30 or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',name):
+        raise ReleaseError('Aminet filenames must use letters/digits/dots/underscores/hyphens and be at most 30 characters')
+    return name
+
+def validate_aminet_replaces(paths):
+    if not isinstance(paths,(list,tuple)) or not all(isinstance(p,str) for p in paths) or len(paths)!=len(set(paths)):
+        raise ReleaseError('Aminet replacements must be a list of distinct reviewed paths')
+    for path in paths:
+        if not isinstance(path,str) or not re.fullmatch(r'[a-z0-9]+/[a-z0-9]+/[A-Za-z0-9][A-Za-z0-9_.-]*',path):
+            raise ReleaseError('Use exact category/subcategory/filename Aminet replacement paths, without wildcards')
+        validate_aminet_filename(path.rsplit('/',1)[1])
+    return paths
+
+def validate_aminet_readme(data,version=None):
+    validate_aminet_short(data)
+    if b'\r' in data or not data.endswith(b'\n'):
+        raise ReleaseError('Aminet readme must use LF-only line endings and end with LF')
+    lines=data.decode('ascii').split('\n')
+    if any(len(line)>78 for line in lines):
+        raise ReleaseError('Aminet readme lines must not exceed 78 characters')
+    if any(ord(ch)<32 and ch!='\n' for ch in data.decode('ascii')) or b'\x7f' in data:
+        raise ReleaseError('Aminet readme contains control characters')
+    if not lines[0].startswith('Short:'):
+        raise ReleaseError('Short: must be the first line of an Aminet readme')
+    fields={};index=0
+    for index,line in enumerate(lines):
+        if not line:break
+        key,colon,value=line.partition(':')
+        if not colon or not re.fullmatch(r'[A-Za-z][A-Za-z0-9-]*',key) or key in fields or not value.strip():
+            raise ReleaseError('Malformed, empty or duplicate Aminet readme header')
+        fields[key]=value.strip()
+    else:raise ReleaseError('Aminet readme needs a blank line after its headers')
+    if not {'Short','Uploader','Type','Architecture','Version'}<=fields.keys():
+        raise ReleaseError('Aminet readme is missing a required header')
+    if not any(line.strip() for line in lines[index+1:]):
+        raise ReleaseError('Aminet readme needs a description after its headers')
+    if re.search(r'\bbeam68\b|\b(?:amiga(?:os)?|aros|morphos|m68k|ppc)\b|\bv[0-9]+\b|\b[0-9]+\.[0-9xX]+',fields['Short'],re.I):
+        raise ReleaseError('Aminet Short: must describe the function without the filename, version or target platform')
+    if not re.fullmatch(r'[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+(?: \([^()]+\))?',fields['Uploader']):
+        raise ReleaseError('Aminet Uploader: must contain a readable, unobfuscated email address')
+    # Beam68 is a Workbench utility; the official tree lists this directory.
+    if fields['Type']!='util/wb':
+        raise ReleaseError('Beam68 Aminet Type: must be util/wb')
+    if not re.fullmatch(r'm68k-amigaos(?: (?:>=|>|=|<|<=) [0-9]+\.[0-9]+\.[0-9]+)?',fields['Architecture']):
+        raise ReleaseError('Beam68 must declare only its compiled m68k-amigaos architecture')
+    if fields.get('Distribution','Aminet') not in {'Aminet','NoCD'}:
+        raise ReleaseError('Aminet Distribution: must be Aminet or NoCD when supplied')
+    if version is not None and fields.get('Version')!=version:
+        raise ReleaseError('Aminet Version: must match the release being submitted')
+    if 'Kurz' in fields and len(fields['Kurz'])>AMINET_SHORT_MAX:
+        raise ReleaseError('Aminet Kurz: must follow the 40-character Short: limit')
+    if 'Replaces' in fields:
+        validate_aminet_replaces([value.strip() for value in fields['Replaces'].split(';')])
+    if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)+(?:-[A-Za-z0-9.-]+)?',fields['Version']):
+        raise ReleaseError('Beam68 Aminet Version: must be a release version')
+    return fields
+
+def validate_aminet_pair(archive_name,readme_name,data,version=None):
+    validate_aminet_filename(archive_name);validate_aminet_filename(readme_name)
+    if not archive_name.endswith('.lha') or readme_name!=archive_name[:-4]+'.readme':
+        raise ReleaseError('Beam68 requires an LHA archive and same-case, same-base .readme companion')
+    return validate_aminet_readme(data,version)
+
 SKIP_DIRS = {'.git', '.svn', 'build', 'dist', 'outputs', 'work', '__pycache__',
              '.pytest_cache'}
 SKIP_SUFFIXES = {'.o', '.pyc', '.swp', '.zip', '.lha', '.uaem', '.log'}

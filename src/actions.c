@@ -99,6 +99,9 @@ int beam_next_action(int current,int has_custom)
 }
 const char *beam_action_name(int action,const char *custom_label)
 {
+    if(action==BEAM_ACTION_PREVIEW)return beam_str(MSG_ACTION_PREVIEW);
+    if(action==BEAM_ACTION_DETAILS)return beam_str(MSG_ACTION_DETAILS);
+    if(action==BEAM_ACTION_SAVE_SEARCH)return beam_str(MSG_ACTION_SAVE_SEARCH);
     if (action==BEAM_ACTION_DRAWER) return beam_str(MSG_ACTION_OPEN_DRAWER);
     if (action==BEAM_ACTION_INFO) return beam_str(MSG_ACTION_INFO);
     if (action==BEAM_ACTION_ARGS) return beam_str(MSG_ACTION_ARGS);
@@ -174,6 +177,9 @@ int beam_item_actions(int kind,int custom,int dopus,int *out,int capacity)
     if(kind!=BEAM_ITEM_QUERY && kind!=BEAM_ITEM_BOOKMARK && kind!=BEAM_ITEM_SNIPPET &&
        kind!=BEAM_ITEM_VOLUME && kind!=BEAM_ITEM_ASSIGN)list[n++]=BEAM_ACTION_EXCLUDE;
     if(custom && kind!=BEAM_ITEM_QUERY)list[n++]=BEAM_ACTION_CUSTOM;
+    if(kind==BEAM_ITEM_FILE || kind==BEAM_ITEM_SCRIPT)list[n++]=BEAM_ACTION_PREVIEW;
+    list[n++]=BEAM_ACTION_DETAILS;
+    list[n++]=BEAM_ACTION_SAVE_SEARCH;
     if(!out || capacity<n)return 0;
     for(i=0;i<n;i++)out[i]=list[i];
     return n;

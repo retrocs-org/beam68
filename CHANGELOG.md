@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.7
+
+### Features
+
+- Optionally send download results and manually requested indexing results to the local AmiNotis service using its asynchronous v2 SDK. Keep startup/automatic scans and cancellations quiet; respect AmiNotis notification rules.
+
+- Edit saved-search names and queries in a separate Apply/Cancel dialog while preserving their groups and order.
+- Preview the first 4 KB of recognised local text files from the action menu on screens taller than 225 lines; reject binary controls and never execute Guide directives.
+- List retained Aminet transfers with `aminet:partials`, inspect their location and byte counts, resume a selected slot, or explicitly discard it while preserving completed archives.
+
+- Find Preferences settings and plugins with Find settings or Ctrl+F, then jump to their page without losing pending edits.
+- Open result Details to inspect the full path, size, modified date and match reason without launching it.
+- Save named local searches with Ctrl+S or Save search; opening a saved search loads its query without executing it.
+- Override depth and file patterns for individual indexed drawers, with explicit inheritance from shared defaults.
+- Resume interrupted Aminet downloads explicitly when the server supplies a matching strong validator; offer Keep partial, Resume, Restart and Discard choices.
+
+### Bugs
+
+- Preserve repeated favorites saves when a backup name is occupied, and avoid writing twice through ENV aliases of ENVARC.
+- Check destination availability, write protection and free space before stopping the installed launcher or copying an update.
+- Allocate result-details text only while its window is open to limit resident memory use.
+
+### Enhancements
+
+- Give notification settings their own Notifications section in Preferences, with direct sidebar navigation, settings-search access and localized event/dependency guidance.
+
+- Process indexed searches in cancellable slices of at most 32 items or a soft 20 ms budget; publish complete rankings together and prioritize new input.
+- Check the scan time budget before every directory entry and avoid repeated redraws of unfinished matching work.
+- Show progress and accept cancellation while checking a retained download's checksum before any network request.
+- Translate new launcher/details/search-edit controls and Preferences search labels/keywords in German and Swedish; match accented Latin-1 case pairs.
+- Stage GUI and Shell update replacements with a persistent journal, checked backups and recovery on the next installer run. Preserve conflicting edits and block normal startup during unfinished updates.
+- Bring the Shell package inventory up to date and replace fixed startup waits with the resident readiness check.
+
+- Add automated Intermediate/Expert installation, initial cancellation and unavailable, full and write-protected destination checks in a private test volume.
+- Exercise typing during incremental indexing on a low-memory 68020 guest and record latency and memory limits.
+- Reconcile current validation status with completed checks and retain historical results with their original scope.
+- Automate the real packaged Novice Installer lifecycle in a disposable AmigaMac guest, including upgrades, both uninstall choices, retained settings and fresh defaults; record archive/source hashes and clean up the copied guest automatically.
+
 ## 0.6
 
 ### Features

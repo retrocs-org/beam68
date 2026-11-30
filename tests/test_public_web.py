@@ -129,7 +129,10 @@ assert b'0.2 views' not in rendered['screenshots.php']
 
 assert b'Earlier versions &amp; additional themes' not in rendered['screenshots.php']
 assert all(shot.get('version')=='0.2' for shot in json.loads((WEB/'images/screenshots.json').read_text()))
-assert rendered['index.php'].count(b'<details>')==25
+assert rendered['index.php'].count(b'<details>')>=25
+for question in (b'Can I save and edit a local search?', b'Can I inspect a result before opening it?',
+                 b'Can Beam68 send desktop notifications?', b'What if an update is interrupted?'):
+    assert question in rendered['index.php']
 assert b'wiki:Amiga' in rendered['index.php'] and b'whd:enigma' in rendered['index.php']
 
 assert not any('about' in shot['file'] for shot in json.loads((WEB/'images/screenshots.json').read_text()))

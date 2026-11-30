@@ -8,6 +8,9 @@ int beam_search_rank_alias(const char *query,const char *name,
                            const char *alias_words,int pinned_position,
                            unsigned int history_bonus);
 
+/* Describe the same unboosted ranking band used by actual search. */
+const char *beam_search_match_reason(const char *query,const char *name,const char *words);
+
 /* Search words for built-in application names; NULL for other names. */
 const char *beam_search_builtin_alias(const char *name);
 

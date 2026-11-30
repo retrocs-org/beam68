@@ -1,13 +1,14 @@
 @database Beam68.guide
-@$VER: Beam68.guide 0.6 (24.11.2026)
+@$VER: Beam68.guide 0.7 (30.11.2026)
 @author "Beam68 contributors"
 @(c) "MIT License"
 @wordwrap
-@node MAIN "Beam68 0.6 - Manual"
+@node MAIN "Beam68 0.7 - Manual"
 
-                    @{b}Beam68 0.6@{ub}
+                    @{b}Beam68 0.7@{ub}
      A keyboard application launcher for AmigaOS 3.x
 
+  @{" New in 0.7         " link NEW07}  Search, retained downloads and notifications
   @{" New in 0.6         " link NEW06}  Feedback, ranking and unit conversion
   @{" Earlier 0.5        " link NEW05}  Completion and clipboard history
   @{" Introduction       " link INTRO}  What Beam68 does
@@ -36,6 +37,8 @@
   @{" Troubleshooting    " link TROUBLE}  Common questions
   @{" Licence and credits" link CREDITS}
 
+
+@{"Development additions" link DEVELOPMENT}
 @endnode
 
 @node INTRO "Introduction"
@@ -456,6 +459,7 @@ Open SYS:Prefs/Beam68Prefs, or press F5 in the launcher.  The pages:
   @{" Appearance    " link PREFS_APPEARANCE}
   @{" Favorites     " link PREFS_FAVORITES}
   @{" Application shortcuts " link PREFS_APPLICATIONS}
+  @{" Notifications " link PREFS_NOTIFICATIONS}
 
 General includes Startup, Behaviour and Sources. Appearance includes Themes,
 Text and readability, and Window layout. Use the cycle at the top to choose.
@@ -470,6 +474,11 @@ explicitly; its version is never guessed from the Preferences executable.
 @endnode
 
 @node PREFS_GENERAL "Preferences: General"
+Find settings in the sidebar (Ctrl+F) searches controls and plugins. Open jumps
+to the setting without discarding pending edits or enabling a selected plugin.
+Result Details in the launcher action menu shows full path, size, date and match
+reason in a separate window. Up/Down scrolls; Escape closes it.
+
 @{b}General@{ub}
 
   @{b}Hotkey@{ub}        click Capture... and press the new key combination
@@ -497,6 +506,10 @@ WHDLoad game discovery is owned by its plugin. Enabling it starts background
 indexing from these same directories, with this depth and exclusions.
   @{b}File patterns@{ub} which files are indexed, e.g. *.guide,*.txt
   @{b}Excluded@{ub}      drawers to skip, separated by ;
+
+Select a directory and choose Drawer rules to inherit or override depth and
+file patterns. Apply stages changes; main Use/Save commits them. Cancel keeps
+the earlier rule. Empty patterns inherit; rules follow the exact root path.
 
 Changes to drawers are noticed automatically; F2 rebuilds the whole index.
 
@@ -551,6 +564,10 @@ Favorites appear first when the search field is empty.  Each has a group,
 so @{b}fav:games@{ub} lists only the "games" group.  Add programs by
 dropping their icons here, or press F6 on a result in the launcher.
 
+Ctrl+S or Save search asks for a name for the current local query. These named
+searches use the Searches group. Opening one fills the query without executing
+it. Duplicate names and action commands are rejected. Remove through Favorites.
+
 @{"Back to Preferences" link PREFS}
 @endnode
 
@@ -591,6 +608,20 @@ command; see @{"Result actions" link ACTIONS}.
 
 WHDLoad and Directory Opus settings are in their plugin Settings windows.
 WHDLoad uses Indexing directories; no separate games directory list is needed.
+
+@{"Back to Preferences" link PREFS}
+@endnode
+
+@node PREFS_NOTIFICATIONS "Preferences: Notifications"
+@{b}Notifications@{ub}
+
+Enable AmiNotis notifications here. The option is off by default. Requires
+an already running independent AmiNotis service using the native v2 protocol.
+Download completion/failure and manually requested main-index results are
+sent locally and asynchronously. Automatic scans and cancellations stay quiet.
+AmiNotis controls presentation, notification rules and Do Not Disturb.
+Beam68 never starts the service or waits for a popup. Events may include paths.
+Use applies pending changes for this session; Save also retains them.
 
 @{"Back to Preferences" link PREFS}
 @endnode
@@ -764,8 +795,12 @@ automatically. Enable the plugin before using its saved queries.
 AMINET DOWNLOAD COMPLETION
 After downloading, choose Open drawer, View readme or Install. Install opens
 an archive handler after checking the archive signature; follow the package's
-own instructions. View readme uses MultiView. Interrupted transfers remove
-partial data and offer Retry; cancellation opens nothing. Existing files stay.
+own instructions. View readme uses MultiView. Interrupted transfers with a
+strong ETag offer Resume, Keep partial or Discard. A later explicit request for
+the same package offers Resume, Restart or Cancel. Local data and the server's
+validator/range must match before appending. A complete response restarts safely.
+Unvalidated partials cannot resume. Closing the transfer window removes its
+partial data; cancellation opens nothing. Existing files stay.
 @endnode
 
 ; 0.5: All/Apps/Files/Drawers/Plugins buttons select search scopes without
@@ -820,4 +855,56 @@ another result explicitly before pressing Enter.
 Plugin Settings offers Browse for known executable/drawer paths. It stages a
 value until Save. Dependency details show configured executable/service names.
 
+@endnode
+
+@node DEVELOPMENT "Development additions"
+Indexed matching yields after at most 32 items or a soft 20 ms budget. New
+input cancels obsolete work. Results are published only when ranking completes.
+Filesystem calls and a single match cannot be forcibly interrupted.
+
+Favorites -> Edit search changes a named local search while preserving its
+group. Apply stages the edit; Cancel retains the previous pending entry.
+Main Use/Save commits Favorites changes. Duplicate names and action commands
+are rejected.
+
+Text preview in a recognised file's action menu reads at most 4 KB. Guide
+commands are never executed. Up/Down scrolls and Escape closes its separate
+window. It is omitted on screens at most 225 lines tall.
+
+Aminet: aminet:partials lists retained local downloads. Open one to inspect its
+package and path. Resume confirms and checks that exact slot before networking;
+verification has progress and cancellation. Discard confirms and preserves
+completed archives. Do not change the download drawer to find an old partial.
+
+GUI and Shell updates retain a journal until commit. After an interrupted
+update, run the installer again with the same destination to recover previous
+files. Normal startup is blocked while the journal is pending. Conflicting
+edits are retained under .b68-cNN names. Do not delete .Beam68Update or its
+backups manually while recovery is pending.
+
+AmiNotis notifications (Notifications section) are off by default. With the
+independent local protocol-v2 service running, enable them for download results
+and manual indexing results. F2, scan:start, failed-root retry and REINDEX
+notify after the main index walk; automatic scans and cancellations stay quiet.
+An unreadable, full or truncated scan is reported as incomplete. Use applies
+the choice now; Save also keeps it. Beam68 never starts the service or waits
+for notification delivery. AmiNotis controls presentation and Do Not Disturb.
+Missing/busy services may drop events; no replay is kept. Notifications can
+contain package names and paths.
+
+@endnode
+
+@node NEW07 "New in Beam68 0.7"
+@{b}Beam68 0.7@{ub}
+
+- Match indexed queries in cancellable slices while keeping typing responsive.
+- Find Preferences settings, edit named searches and per-drawer indexing rules.
+- Inspect result details and preview bounded local text without launching it.
+- Manage retained Aminet downloads with explicit checked resume and cancellation.
+- Recover interrupted staged updates by running Install again.
+- Send optional download/manual-index results to the local AmiNotis service.
+- Use the dedicated Notifications Preferences section for notification options.
+
+Network plugins and AmiNotis notifications remain optional and off by default.
+@{"Back to main" link MAIN}
 @endnode

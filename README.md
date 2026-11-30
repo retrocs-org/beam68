@@ -1,6 +1,6 @@
-# Beam68 0.6
+# Beam68 0.7
 
-This source tree contains Beam68 0.6. The website identifies the latest published download.
+This source tree contains Beam68 0.7. The website identifies the latest published download.
 
 A keyboard-driven application launcher for classic AmigaOS, with a resident
 Commodities hotkey and a separate native Preferences application.
@@ -110,16 +110,33 @@ require confirmation.
 Native plugins run with the user's access; capability labels describe behavior
 and do not isolate a plugin. Install code only from sources you trust.
 
+Updates stage replacements and retain a recovery journal until the installed
+launcher answers its readiness check. If an update is interrupted, run the
+installer again with the same destination to restore the previous files before
+retrying. Normal startup is blocked while the journal is pending. Conflicting
+edits are preserved separately; see [update recovery](docs/INSTALLER_AUTOMATION.md).
+
 ## Preferences
 
-The six sections are General (Startup, Behaviour and Sources), Indexing,
+The seven sections are General (Startup, Behaviour and Sources), Indexing,
 Plugins, Appearance (Themes, Text and readability, Window layout), Favorites,
-and Application shortcuts. Favorites pins programs and groups; Application
-shortcuts adds extra search words and custom launch actions.
+Application shortcuts, and Notifications. Favorites pins programs and groups;
+Application shortcuts adds extra search words and custom launch actions.
 
-Indexing supports a finite depth or Unlimited. WHDLoad uses these same roots,
-exclusions and depth when enabled. Music Library has its own music drawer.
+Find settings (Ctrl+F) searches settings and plugin names, then opens their page
+while preserving pending edits. Result Details shows path, size, modified date
+and match reason. Ctrl+S or Save search saves a named local query under Favorites;
+opening it loads the query without executing a command. Favorites also offers
+Edit search for renaming or changing its query, with separate Apply/Cancel.
+
+Indexing supports a finite depth or Unlimited. Select a root and choose Drawer
+rules to override its depth or file patterns; unset values inherit global defaults.
+WHDLoad uses these same roots, exclusions and effective depth when enabled. Music Library has its own music drawer.
 Plugin settings open separately with their own Save and Cancel controls.
+Text preview in a recognised file's action menu reads at most 4 KB. It is an
+explicit local read, never an execution of Guide commands, and is omitted on
+screens at most 225 lines tall. Indexed matching yields between bounded slices;
+new typing replaces unfinished work without publishing a partial ranking.
 See [Preferences](docs/PREFERENCES.md) for configuration and defaults.
 
 Wikipedia searches and article summaries run on explicit Enter without an extra
@@ -158,6 +175,9 @@ BEAM68_CC=/path/to/m68k-amigaos-gcc ./scripts/build-amiga.sh all
 ```
 
 [DEVELOPMENT.md](DEVELOPMENT.md) describes toolchains and tests.
+[Installer automation](docs/INSTALLER_AUTOMATION.md) runs real packaged Novice
+install, upgrade, both uninstall choices and reinstall checks in a disposable
+Workbench guest without manual dialog steps.
 [RELEASING.md](docs/RELEASING.md) covers source pushes, verified packages,
 external settings and explicitly confirmed publication.
 [PRE-PUBLISH.md](docs/PRE-PUBLISH.md) lists the remaining operator checks.
@@ -263,7 +283,7 @@ restores it. `clip:history clear` erases entries; `clip:history off` stops and
 clears recording. History is temporary on RAM:, not saved preferences.
 See [Clipboard Tools](Plugins/ClipboardTools/README.md) for limits and commands.
 
-## Feedback, ranking and conversions in 0.6
+## Feedback, ranking and conversions in 0.7
 
 Indexing shows the current drawer, scanned entries and indexed items in a banner.
 Its bar measures completed configured roots, not a guessed file percentage.
@@ -290,7 +310,7 @@ Plugin settings automatically use pages when a plugin has more fields than fit
 on the current screen. Moving between pages preserves pending edits; Save writes
 all pages, Cancel discards them, and Restore defaults stays pending until Save.
 
-## Incremental updates and file actions in 0.6
+## Incremental updates and file actions in 0.7
 
 Filesystem notifications coalesce changes in configured roots and up to 64
 visited subdrawers. A watched subdrawer is rescanned independently; sibling
@@ -318,3 +338,8 @@ Wikipedia's curl/OpenURL, WHDLoad, the Music Library drawer and Aminet's downloa
 drawer. Browse only fills a pending value; Save and Cancel keep their usual
 meaning. Command templates remain editable text. Dependency details include the
 configured executable or service name; local checks do not contact a server.
+
+Optional AmiNotis integration sends download and manually requested indexing
+results to an already running local protocol-v2 service. Enable AmiNotis
+notifications in the Notifications section; it is off by default and respects
+AmiNotis rules and Do Not Disturb. Automatic scans and cancellations stay quiet.

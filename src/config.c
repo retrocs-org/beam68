@@ -36,6 +36,7 @@ void beam_config_defaults(struct BeamConfig *c)
 {
     int i;
     memset(c,0,sizeof(*c));
+    for(i=0;i<BEAM_MAX_DIRS;i++)c->dir_depth[i]=BEAM_DEPTH_INHERIT;
     beam_copy(c->hotkey,"rawkey control alt space",sizeof(c->hotkey));
     beam_copy(c->install_dir,"SYS:Utilities/Beam68",sizeof(c->install_dir));
     c->max_items=512; c->max_depth=4; c->scan_icons=1; c->scan_executables=0;
@@ -392,11 +393,12 @@ int beam_config_read(struct BeamConfig *c, const char *file)
     BPTR f;
     char line[512];
     char *eq, *key, *value;
-    int n,has_preview=0;
+    int n,i,has_preview=0,has_rules=0;
     f=Open((STRPTR)file,MODE_OLDFILE);
     if (!f) return 0;
     /* Directory/plugin entries replace defaults, not append to them. */
     c->dir_count=0;
+    for(i=0;i<BEAM_MAX_DIRS;i++){c->dir_depth[i]=BEAM_DEPTH_INHERIT;c->dir_patterns[i][0]=0;}
     c->excluded_dir_count=0;
     c->plugin_file_count=0;
     c->disabled_plugin_count=0;
@@ -409,6 +411,7 @@ int beam_config_read(struct BeamConfig *c, const char *file)
         *eq=0; value=beam_trim(eq+1); key=beam_trim(key);
         if (beam_equal(key,"PLUGIN_PREVIEW_DISABLED") || beam_equal(key,"PLUGIN_PREVIEW_DELAY"))
             has_preview=1;
+        else if(beam_equal(key,"DIR_RULE"))has_rules=1;
         else if (beam_equal(key,"HOTKEY")) beam_copy(c->hotkey,value,sizeof(c->hotkey));
         else if (beam_equal(key,"INSTALL_DIR")) beam_copy(c->install_dir,value,sizeof(c->install_dir));
         else if (beam_equal(key,"DIR") && c->dir_count<BEAM_MAX_DIRS && *value)
@@ -437,6 +440,7 @@ int beam_config_read(struct BeamConfig *c, const char *file)
         else if (beam_equal(key,"PLUGIN_TIMEOUT")) {
             n=atoi(value); if (n>=5 && n<=120) c->plugin_timeout=n;
         }
+        else if (beam_equal(key,"AMINOTIS")) c->aminotis=beam_equal(value,"YES") || beam_equal(value,"TRUE") || beam_equal(value,"1");
         else if (beam_equal(key,"INDEX_CACHE")) c->index_cache=beam_equal(value,"YES") || beam_equal(value,"TRUE") || beam_equal(value,"1");
         else if (beam_equal(key,"HISTORY")) c->history=beam_equal(value,"YES") || beam_equal(value,"TRUE") || beam_equal(value,"1");
         else if (beam_equal(key,"SHELL_COMMANDS")) c->shell_commands=beam_equal(value,"YES") || beam_equal(value,"TRUE") || beam_equal(value,"1");
@@ -503,7 +507,7 @@ int beam_config_read(struct BeamConfig *c, const char *file)
             c->compact_mode=beam_equal(value,"YES")?BEAM_COMPACT_ALWAYS:
                             beam_equal(value,"NO")?BEAM_COMPACT_NEVER:BEAM_COMPACT_AUTO;
     }
-    if (has_preview) {
+    if (has_preview || has_rules) {
         if (Seek(f,0,OFFSET_BEGINNING)==-1) { Close(f);return 0; }
         while (read_line(f,line,sizeof(line))) {
             int slot;
@@ -511,7 +515,17 @@ int beam_config_read(struct BeamConfig *c, const char *file)
             if (!*key || *key=='#' || *key==';') continue;
             eq=strchr(key,'=');if (!eq) continue;
             *eq=0;value=beam_trim(eq+1);key=beam_trim(key);
-            if (beam_equal(key,"PLUGIN_PREVIEW_DISABLED")) {
+            if(beam_equal(key,"DIR_RULE")) {
+                char *pattern=strchr(value,'|'),*path,*end;long depth;
+                if(!pattern){Close(f);return 0;}*pattern++=0;
+                path=strchr(pattern,'|');if(!path){Close(f);return 0;}*path++=0;
+                depth=strtol(value,&end,10);
+                if(!*value || *end || depth<BEAM_DEPTH_INHERIT || depth>16 ||
+                   strlen(pattern)>=BEAM_FILE_PATTERNS_LEN || !*path || strlen(path)>=BEAM_MAX_PATH) {Close(f);return 0;}
+                for(slot=0;slot<c->dir_count;slot++)if(beam_equal(c->dirs[slot],path)) {
+                    c->dir_depth[slot]=(int)depth;beam_copy(c->dir_patterns[slot],pattern,BEAM_FILE_PATTERNS_LEN);
+                }
+            } else if (beam_equal(key,"PLUGIN_PREVIEW_DISABLED")) {
                 slot=preview_slot(c,value);
                 if (slot>=0) c->plugin_preview_disabled[slot]=1;
             } else if (beam_equal(key,"PLUGIN_PREVIEW_DELAY")) {
@@ -674,6 +688,7 @@ int beam_config_valid(const struct BeamConfig *c)
         c->max_depth<-1 || c->max_depth>16 || c->max_items<16 ||
         c->max_items>BEAM_MAX_ITEMS_LIMIT || c->visible<1 ||
         c->visible>BEAM_MAX_VISIBLE || (c->history!=0 && c->history!=1) ||
+        (c->aminotis!=0 && c->aminotis!=1) ||
         (c->index_cache!=0 && c->index_cache!=1) ||
         (c->shell_commands!=0 && c->shell_commands!=1) ||
         (c->index_files!=0 && c->index_files!=1) ||
@@ -712,6 +727,9 @@ int beam_config_valid(const struct BeamConfig *c)
             if(c->theme_modified[theme] && c->theme_colors[theme][i]>0xffffffUL)return 0;
     }
     for (i=0;i<c->dir_count;i++) if (!safe_setting(c->dirs[i])) return 0;
+    for(i=0;i<c->dir_count;i++)
+        if(c->dir_depth[i]<BEAM_DEPTH_INHERIT || c->dir_depth[i]>16 ||
+           (c->dir_patterns[i][0] && !safe_setting(c->dir_patterns[i])) || strchr(c->dir_patterns[i],'|'))return 0;
     for (i=0;i<c->excluded_dir_count;i++)
         if (!safe_setting(c->excluded_dirs[i]) ||
             !strchr(c->excluded_dirs[i],':') || strchr(c->excluded_dirs[i],'*')) return 0;
@@ -734,7 +752,7 @@ static int owned_key(char *line)
     char *s=beam_trim(line), *eq=strchr(s,'=');
     if (!eq || *s=='#' || *s==';') return 0;
     *eq=0; s=beam_trim(s);
-    return beam_equal(s,"PLUGIN_PREVIEW_DISABLED") || beam_equal(s,"PLUGIN_PREVIEW_DELAY") || beam_equal(s,"INSTALL_DIR") || beam_equal(s,"PLUGIN_DISABLED") || beam_equal(s,"HOTKEY") || beam_equal(s,"HISTORY") || beam_equal(s,"INDEX_CACHE") || beam_equal(s,"SHELL_COMMANDS") || beam_equal(s,"THEME") || beam_equal(s,"CUSTOM_COLORS") || !strncmp(s,"THEME_COLORS_",13) || beam_equal(s,"ICON_PREVIEW") || beam_equal(s,"PLUGIN_TIMEOUT") || beam_equal(s,"DIR") ||
+    return beam_equal(s,"AMINOTIS") || beam_equal(s,"DIR_RULE") || beam_equal(s,"PLUGIN_PREVIEW_DISABLED") || beam_equal(s,"PLUGIN_PREVIEW_DELAY") || beam_equal(s,"INSTALL_DIR") || beam_equal(s,"PLUGIN_DISABLED") || beam_equal(s,"HOTKEY") || beam_equal(s,"HISTORY") || beam_equal(s,"INDEX_CACHE") || beam_equal(s,"SHELL_COMMANDS") || beam_equal(s,"THEME") || beam_equal(s,"CUSTOM_COLORS") || !strncmp(s,"THEME_COLORS_",13) || beam_equal(s,"ICON_PREVIEW") || beam_equal(s,"PLUGIN_TIMEOUT") || beam_equal(s,"DIR") ||
            beam_equal(s,"PLUGIN") || beam_equal(s,"SCAN_ICONS") ||
            beam_equal(s,"SCAN_EXECUTABLES") || beam_equal(s,"MAX_DEPTH") ||
            beam_equal(s,"MAX_ITEMS") || beam_equal(s,"VISIBLE_RESULTS") ||
@@ -821,6 +839,7 @@ int beam_config_write(struct BeamConfig *c, const char *path)
     if (ok) ok=emit_entry(output,"HOTKEY",c->hotkey);
     if (ok) ok=emit_entry(output,"INSTALL_DIR",c->install_dir);
     if (ok) ok=emit_entry(output,"HISTORY",c->history?"YES":"NO");
+    if (ok) ok=emit_entry(output,"AMINOTIS",c->aminotis?"YES":"NO");
     if (ok) ok=emit_entry(output,"INDEX_CACHE",c->index_cache?"YES":"NO");
     if (ok) ok=emit_entry(output,"SHELL_COMMANDS",c->shell_commands?"YES":"NO");
     if (ok) ok=emit_entry(output,"THEME",config_theme_name(c->theme));
@@ -873,6 +892,10 @@ int beam_config_write(struct BeamConfig *c, const char *path)
         c->compact_mode==BEAM_COMPACT_ALWAYS?"YES":
         c->compact_mode==BEAM_COMPACT_NEVER?"NO":"AUTO");
     for (i=0;ok && i<c->dir_count;i++) ok=emit_entry(output,"DIR",c->dirs[i]);
+    for(i=0;ok && i<c->dir_count;i++)if(c->dir_depth[i]!=BEAM_DEPTH_INHERIT || c->dir_patterns[i][0]) {
+        sprintf(copy,"%d|%s|%s",c->dir_depth[i],c->dir_patterns[i],c->dirs[i]);
+        ok=emit_entry(output,"DIR_RULE",copy);
+    }
     for (i=0;ok && i<c->excluded_dir_count;i++)
         ok=emit_entry(output,"EXCLUDE_DIR",c->excluded_dirs[i]);
     for (i=0;ok && i<c->plugin_file_count;i++) ok=emit_entry(output,"PLUGIN",c->plugin_files[i]);

@@ -66,6 +66,10 @@ int main(void)
     assert(beam_favorites_save(&a,BEAM_FAVS_SESSION));
     assert(beam_favorites_load_active(&b));
     assert(b.count==1 && beam_favorites_contains(&b,"RAM:SessionApp"));
+    assert(system("rm -rf build/testsettings/ENVARC/Beam68/Favorites.txt.bak; mkdir -p build/testsettings/ENVARC/Beam68/Favorites.txt.bak")==0);
+    {FILE *locked=fopen("build/testsettings/ENVARC/Beam68/Favorites.txt.bak/occupied","w");assert(locked);fputs("Keep",locked);fclose(locked);}
+    assert(beam_favorites_save(&a,BEAM_FAVS_ENVARC));
+    {FILE *old=fopen("build/testsettings/ENVARC/Beam68/Favorites.txt.b01","r");assert(old);fclose(old);}
     puts("Favorites: case folding, toggle, comments, capacity, session priority, atomic files: PASS");
     return 0;
 }

@@ -1,9 +1,10 @@
 #ifndef BEAM68_H
 #define BEAM68_H
 /* Release version, compared against a plugin manifest's MIN_BEAM68. */
-#define BEAM68_VERSION "0.6"
-#define BEAM68_VERSION_DATE "24.11.2026"
+#define BEAM68_VERSION "0.7"
+#define BEAM68_VERSION_DATE "30.11.2026"
 #define BEAM_MAX_DIRS 16
+#define BEAM_DEPTH_INHERIT -2
 #define BEAM_MAX_PLUGINS 32
 #define BEAM_MAX_ITEMS_LIMIT 2048
 #define BEAM_MAX_PATH 240
@@ -71,6 +72,8 @@ struct BeamConfig {
     char install_dir[BEAM_MAX_PATH];
     char dirs[BEAM_MAX_DIRS][BEAM_MAX_PATH];
     int dir_count;
+    int dir_depth[BEAM_MAX_DIRS]; /* -2 inherits, -1 unlimited, 0..16 */
+    char dir_patterns[BEAM_MAX_DIRS][BEAM_FILE_PATTERNS_LEN]; /* empty inherits */
     char excluded_dirs[BEAM_MAX_EXCLUDED_DIRS][BEAM_MAX_PATH];
     int excluded_dir_count;
     char file_patterns[BEAM_FILE_PATTERNS_LEN];
@@ -127,7 +130,21 @@ struct BeamConfig {
     int reduced_colors;
     int detailed_rows;   /* optional two-line indexed results */
     int compact_mode;    /* auto, always or never */
+    int aminotis;        /* opt-in local notification delivery */
 };
+
+/* The same root policy is shared by the launcher and integration walkers.
+ * Explicit plugin-only roots inherit global rules instead of borrowing root 0. */
+static __inline__ int beam_config_root_depth(const struct BeamConfig *c,int root)
+{
+    return root>=0 && root<c->dir_count && c->dir_depth[root]!=BEAM_DEPTH_INHERIT?
+        c->dir_depth[root]:c->max_depth;
+}
+static __inline__ const char *beam_config_root_patterns(const struct BeamConfig *c,int root)
+{
+    return root>=0 && root<c->dir_count && c->dir_patterns[root][0]?
+        c->dir_patterns[root]:c->file_patterns;
+}
 
 struct BeamPluginSetting {
     char key[32];

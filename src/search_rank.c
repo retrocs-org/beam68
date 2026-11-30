@@ -233,3 +233,12 @@ void beam_search_top_add(const struct BeamItem *items,int index,int score,
     }
     results[position]=index;scores[position]=score;*count=n;
 }
+
+const char *beam_search_match_reason(const char *query,const char *name,const char *words)
+{
+    static const char *reasons[]={"Subsequence match","Near spelling match","Substring match","Initials or all search words","Word-boundary match","Extra search words","Name prefix","Exact name"};
+    int score=beam_search_rank_alias(query,name,words,-1,0),band;
+    if(!score)return "Category or history filter";
+    band=score/4000;if(band>7)band=7;
+    return reasons[band];
+}

@@ -199,6 +199,100 @@ class ReleaseTests(unittest.TestCase):
         for heading in ('FEATURES','INSTALLATION','SOURCE AND LICENCE','VERSION CHANGELOG'):
             self.assertIn(heading,text)
 
+    def test_aminet_short_description_limit(self):
+        from release_support import validate_aminet_short
+        self.assertEqual(validate_aminet_short(b'Short:        '+b'A'*40+b'\nAuthor: Test\n\nBody'), 'A'*40)
+        for data in [b'Short: '+b'A'*41+b'\n\n', b'Short:    \n\n',
+                     b'Short: One\nShort: Two\n\n', b'Author: Test\n\nShort: In body',
+                     b'Short: Bad\ttext\n\n']:
+            with self.assertRaises(ReleaseError):validate_aminet_short(data)
+        mod=rel.module(ROOT,'make-aminet-release')
+        text=mod.readme('Author','maintainer@example.net','Beam68.lha')
+        self.assertLessEqual(len(validate_aminet_short(text)),40)
+        with patch.object(mod,'SHORT_DESCRIPTION','X'*41):
+            with self.assertRaises(ReleaseError):mod.readme('Author','maintainer@example.net','Beam68.lha')
+
+    def test_aminet_upload_refuses_overlong_short_before_connecting(self):
+        m=self.build(True)
+        folder=self.tool.state/'aminet'
+        data=(folder/'Beam68.readme').read_bytes()
+        lines=data.splitlines(keepends=True);lines[0]=b'Short: '+b'X'*41+b'\n'
+        (folder/'Beam68.readme').write_bytes(b''.join(lines))
+        adapter=rel.Aminet(m,folder,self.tool.state/'aminet-receipt.json',sha(self.tool.manifest),FTP)
+        with patch.object(adapter,'connect') as connect:
+            with self.assertRaises(ReleaseError):adapter.preflight()
+            connect.assert_not_called()
+
+    def test_full_aminet_readme_rules(self):
+        from release_support import validate_aminet_readme
+        mod=rel.module(ROOT,'make-aminet-release')
+        valid=mod.readme('Author','maintainer@example.net','Beam68.lha')
+        fields=validate_aminet_readme(valid,mod.VERSION)
+        self.assertEqual(fields['Short'],'Keyboard application launcher')
+        for old,new in [(b'Short:',b'Title:'),(b'Uploader:',b'Sender:'),
+                        (b'Type:',b'Category:'),(b'Architecture:',b'Target:'),
+                        (b'Version:',b'Revision:'),(b'Type:         util/wb',b'Type:         util/nonexistent'),
+                        (b'Distribution: Aminet',b'Distribution: Elsewhere'),
+                        (b'm68k-amigaos >= 3.0.0',b'ppc-morphos'),
+                        (b'maintainer@example.net',b'maintainer AT example DOT net'),
+                        (b'Keyboard application launcher',b'Beam68 launcher'),
+                        (b'Keyboard application launcher',b'Launcher for AmigaOS'),
+                        (b'Keyboard application launcher',b'Launcher v2.0')]:
+            with self.subTest(old=old,new=new),self.assertRaises(ReleaseError):
+                validate_aminet_readme(valid.replace(old,new),mod.VERSION)
+        for data in [valid.replace(b'\n',b'\r\n'),b'Author: Test\n'+valid,
+                     valid+b'X'*79+b'\n',valid.rstrip(b'\n'),valid+b'Bad\x00text\n',
+                     valid.replace(b'Short:',b'Kurz: '+b'X'*41+b'\nShort:',1)]:
+            with self.assertRaises(ReleaseError):validate_aminet_readme(data,mod.VERSION)
+        with self.assertRaises(ReleaseError):validate_aminet_readme(valid,'999.0')
+        # The public limit is 78; the generator deliberately wraps to 76.
+        validate_aminet_readme(valid+b'X'*78+b'\n',mod.VERSION)
+        validate_aminet_readme(valid.replace(b'Distribution: Aminet',b'Distribution: NoCD'),mod.VERSION)
+
+    def test_aminet_replacements_are_bound_to_preparation(self):
+        paths=['util/wb/Beam68-0.0.lha']
+        self.config['aminet_replaces']=paths
+        manifest=self.build(True)
+        self.assertEqual(manifest['aminet_replaces'],paths)
+        self.assertIn(b'Replaces:     util/wb/Beam68-0.0.lha',(self.tool.state/'aminet/Beam68.readme').read_bytes())
+        self.config['aminet_replaces']=[]
+        with self.assertRaises(ReleaseError):self.tool.check()
+
+    def test_aminet_filename_pair_and_replacement_rules(self):
+        from release_support import validate_aminet_filename,validate_aminet_pair,validate_aminet_replaces
+        mod=rel.module(ROOT,'make-aminet-release');valid=mod.readme('Author','maintainer@example.net','Beam68.lha')
+        validate_aminet_filename('A'*26+'.lha')
+        for name in ['A'*27+'.lha','bad name.lha','../Beam68.lha','Beam68?.lha','Beam68.dms/other']:
+            with self.assertRaises(ReleaseError):validate_aminet_filename(name)
+        for archive,readme in [('Beam68.zip','Beam68.readme'),('Beam68.lha','beam68.readme'),('Beam68.lha','Other.readme')]:
+            with self.assertRaises(ReleaseError):validate_aminet_pair(archive,readme,valid)
+        replacements=['util/wb/Beam68-0.1.lha']
+        readme=mod.readme('Author','maintainer@example.net','Beam68.lha',replacements)
+        self.assertIn(b'Replaces:     util/wb/Beam68-0.1.lha',readme)
+        for paths in [['util/wb/Beam68*.lha'],['../Beam68.lha'],replacements*2,[[]],None]:
+            with self.assertRaises(ReleaseError):validate_aminet_replaces(paths)
+
+    def test_aminet_rejects_changed_archive_or_extra_upload_before_connect(self):
+        m=self.build(True);folder=self.tool.state/'aminet'
+        adapter=rel.Aminet(m,folder,self.tool.state/'aminet-receipt.json',sha(self.tool.manifest),FTP)
+        original=(folder/'Beam68.lha').read_bytes()
+        with patch.object(adapter,'connect') as connect:
+            (folder/'Beam68.lha').write_bytes(b'corrupt archive')
+            with self.assertRaises(ReleaseError):adapter.preflight()
+            (folder/'Beam68.lha').write_bytes(original);(folder/'extra.zip').write_bytes(b'extra')
+            with self.assertRaises(ReleaseError):adapter.preflight()
+            connect.assert_not_called()
+
+    def test_standalone_aminet_build_uses_verified_lha_without_zip_fallback(self):
+        (self.root/'Beam68').write_bytes(b'\0\0\3\xf3native')
+        tool=rel.module(self.root,'make-aminet-release');destination=self.root/'dist'
+        with patch.object(tool,'ROOT',self.root),patch.object(tool,'DIST',destination),patch.object(tool,'VERSION','0.1'),\
+             patch.dict(os.environ,{'LHA':''}),patch.object(tool.shutil,'which',return_value=None),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(tool.main(['--uploader','maintainer@example.net']),0)
+        self.assertEqual({p.name for p in destination.iterdir()},{'Beam68.lha','Beam68.readme'})
+        self.assertEqual((destination/'Beam68.lha').read_bytes()[2:7],b'-lh0-')
+        rel.validate_aminet_pair('Beam68.lha','Beam68.readme',(destination/'Beam68.readme').read_bytes(),'0.1')
+
     def test_existing_aminet_uses_published_bytes_and_tagged_docs(self):
         m = self.existing_aminet_fixture()
         manifest_before = self.tool.manifest.read_bytes()

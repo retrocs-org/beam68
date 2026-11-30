@@ -59,8 +59,17 @@ static int walk_tree(struct BeamConfig *cfg,int early,int *unreadable)
 int main(void)
 {
     struct BeamConfig cfg;int errors;
-    memset(&cfg,0,sizeof(cfg));cfg.dir_count=1;strcpy(cfg.dirs[0],"R:");
+    memset(&cfg,0,sizeof(cfg));cfg.dir_depth[0]=BEAM_DEPTH_INHERIT;cfg.dir_count=1;strcpy(cfg.dirs[0],"R:");
     cfg.max_depth=4;assert(walk_tree(&cfg,0,&errors)==5 && !errors);
+    cfg.dir_depth[0]=1;assert(walk_tree(&cfg,0,&errors)==2 && !errors);
+    {struct BeamWalk w;char path[BEAM_MAX_PATH];int kind,root,files=0;
+     beam_walk_begin(&w,&cfg,"");while(beam_walk_next(&w,path,sizeof(path),&kind,&root))if(kind<0)files++;
+     beam_walk_end(&w);assert(files==2 && !live && !locks && !fibs);}
+    cfg.dir_depth[0]=0;assert(walk_tree(&cfg,0,&errors)==1 && !errors);
+    cfg.dir_depth[0]=-1;assert(walk_tree(&cfg,0,&errors)==31 && !errors);
+    strcpy(cfg.dir_patterns[0],"*.txt");assert(walk_tree(&cfg,0,&errors)==0 && !errors);
+    strcpy(cfg.dir_patterns[0],"*.mod");assert(walk_tree(&cfg,0,&errors)==31 && !errors);
+    cfg.dir_patterns[0][0]=0;cfg.dir_depth[0]=BEAM_DEPTH_INHERIT;
     cfg.max_depth=-1;assert(walk_tree(&cfg,0,&errors)==31 && !errors);
     strcpy(cfg.excluded_dirs[0],"R:d/d/d");cfg.excluded_dir_count=1;
     assert(walk_tree(&cfg,0,&errors)==3 && !errors);

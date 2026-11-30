@@ -288,7 +288,7 @@ MSG_FAV_SAVE_FAILED
 Favoriten konnten nicht in ENVARC: gespeichert werden
 ;Could not save favorites to ENVARC:
 MSG_FAV_ENV_FAILED
-Favoriten dauerhaft gespeichert; ENV: fehlgeschlagen
+Gespeichert, aber Sitzungsfavoriten konnten nicht aktualisiert werden.
 ;Saved permanent favorites; ENV: write failed
 MSG_FAV_PINNED
 Angeheftet (F6 zum Lösen)
@@ -625,3 +625,159 @@ Enter: %s | Tab: Aktionen
 
 MSG_RESULT_UNAVAILABLE
 Nicht verfugbar: %s. Volume verbinden, dann mit F2 neu einlesen.
+
+MSG_ACTION_DETAILS
+Ergebnisdetails...
+
+MSG_ACTION_SAVE_SEARCH
+Suche speichern...
+
+MSG_ACTION_PREVIEW
+Textvorschau...
+
+MSG_SEARCH_SAVE_LOCAL
+Nur lokale Suchen speichern; keine Befehle oder Plugin-Aktionen.
+
+MSG_SEARCH_SAVE_FULL
+Vor dem Speichern einen Index- oder Favoritenplatz freigeben.
+
+MSG_SEARCH_SAVE_NAME
+Einen kurzen Namen verwenden; die Suche muss in einen Favoriten passen.
+
+MSG_SEARCH_SAVE_DUPLICATE
+Dieser Suchname ist bereits vergeben. Anderen Namen wählen.
+
+MSG_SEARCH_SAVED
+Suche gespeichert. Über den Namen oder fav:Searches öffnen.
+
+MSG_DETAILS_MEMORY
+Nicht genug Speicher für Ergebnisdetails.
+
+MSG_DETAILS_UNAVAILABLE
+Nicht verfügbar
+
+MSG_DETAILS_BYTES
+%ld Bytes
+
+MSG_DETAILS_DRAWER_VOLUME
+Verzeichnis / Datenträger
+
+MSG_KIND_SEARCH
+Gespeicherte Suche
+
+MSG_KIND_FILE
+Datei
+
+MSG_KIND_DRAWER
+Verzeichnis
+
+MSG_KIND_GAME
+WHDLoad-Spiel
+
+MSG_KIND_BOOKMARK
+Lesezeichen
+
+MSG_KIND_SNIPPET
+Textbaustein
+
+MSG_KIND_SCRIPT
+ARexx-Skript
+
+MSG_KIND_MUSIC
+Musik
+
+MSG_KIND_VOLUME
+Datenträger
+
+MSG_KIND_ASSIGN
+Zuweisung
+
+MSG_KIND_APPLICATION
+Programm
+
+MSG_MATCH_PINNED
+Angehefteter Favorit
+
+MSG_MATCH_RECENT
+Zuletzt gestartet
+
+MSG_MATCH_CATEGORY
+Gewählte Suchkategorie
+
+MSG_DETAILS_BODY
+Name: %s\n\nTyp: %s\n\nPfad: %s\n\nGröße: %s\nGeändert: %s\n\nTreffer: %s\nFavorit: %s\nNutzungsbonus: %u\n
+
+MSG_DETAILS_QUERY
+\nSuchtext: %s\nEnter lädt nur die gespeicherte Suche.\n
+
+MSG_PREVIEW_BODY
+%s\n\nErste 4 KB lokalen Texts; Guide-Befehle werden nie ausgeführt.\n\n
+
+MSG_PREVIEW_BINARY
+Diese Datei enthält Binärdaten; keine Textvorschau.
+
+MSG_PREVIEW_READ_FAILED
+Diese Textdatei kann nicht gelesen werden.
+
+MSG_PREVIEW_LIMIT
+\n[Vorschau auf den Dateianfang begrenzt]
+
+MSG_PREVIEW_TITLE
+Beam68 - Textvorschau
+
+MSG_DETAILS_TITLE
+Beam68 - Ergebnisdetails
+
+MSG_DETAILS_YES
+Ja
+
+MSG_DETAILS_NO
+Nein
+
+MSG_SEARCH_LOADED
+Suche geladen. Enter startet den gewählten Treffer.
+
+MSG_QUERY_LOADED
+Suchtext geladen. Enter sucht; Plugin bei Bedarf aktivieren.
+
+MSG_MATCH_REASON_0
+Kategorie- oder Verlaufsfilter
+
+MSG_SEARCH_NAMING
+Suche benennen. Enter speichert; Escape bricht ab.
+
+MSG_MATCH_CLASS_0
+Buchstaben in Reihenfolge
+
+MSG_MATCH_CLASS_1
+Ähnliche Schreibweise
+
+MSG_MATCH_CLASS_2
+Teil des Namens
+
+MSG_MATCH_CLASS_3
+Initialen oder alle Suchwörter
+
+MSG_MATCH_CLASS_4
+Treffer an Wortgrenzen
+
+MSG_MATCH_CLASS_5
+Zusätzliche Suchwörter
+
+MSG_MATCH_CLASS_6
+Namensanfang
+
+MSG_MATCH_CLASS_7
+Exakter Name
+
+MSG_LOCAL_SEARCHING
+Lokaler Index wird durchsucht... Weitertippen ist möglich.
+
+MSG_UPDATE_PENDING
+Eine Aktualisierung ist unvollständig. Mit Install zuerst die vorherigen Dateien wiederherstellen.
+
+MSG_NOTIFY_INDEX_OK
+Indizierung abgeschlossen
+
+MSG_NOTIFY_INDEX_ERROR
+Indizierung unvollständig

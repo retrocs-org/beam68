@@ -37,6 +37,7 @@
 #include "launcher_ui.h"
 #include "control.h"
 #include "favorites.h"
+#include "search_scope.h"
 #include "aliases.h"
 #include "plugin_catalog.h"
 #include "../Plugins/AmiHASS/amihass.h"
@@ -79,11 +80,18 @@ struct Library *KeymapBase;
 #define PAGE_EXTRAS 7
 #define PAGE_SOURCES 8
 #define PAGE_LAYOUT 9
-#define PAGE_LAST PAGE_LAYOUT
+#define PAGE_NOTIFICATIONS 10
+#define PAGE_LAST PAGE_NOTIFICATIONS
+static const UBYTE section_pages[]={PAGE_GENERAL,PAGE_DIRS,PAGE_PLUGINS,PAGE_APPEARANCE,
+    PAGE_FAVORITES,PAGE_ADVANCED,PAGE_NOTIFICATIONS};
+#define SECTION_COUNT ((int)(sizeof(section_pages)/sizeof(section_pages[0])))
 #define G_GROUP 108
 #define G_UNLIMITED 110
 #define G_INDEX_VIEW 111
 #define G_DETAILED_ROWS 112
+#define G_SEARCH 113
+#define G_DIR_RULES 114
+#define G_AMINOTIS 115
 static int index_settings_view;
 static int settings_qa_active;
 #define G_USE 2
@@ -207,7 +215,7 @@ static struct AppWindow *app_window;
 static struct Screen *screen;
 static APTR visual;
 static struct Gadget *gadgets;
-static struct Gadget *g[113];
+static struct Gadget *g[116];
 static struct BeamPlugin plugin_metadata[BEAM_MAX_PLUGINS];
 static unsigned char plugin_states[BEAM_MAX_PLUGINS];
 static char detail_title[128];
@@ -240,8 +248,8 @@ static int pending_page=-1;
 static int last_launcher_running=-1;
 static unsigned char launcher_state_tick=0;
 static char launcher_status_text[32]="Stopped";
-static STRPTR page_names[]={(STRPTR)"General",(STRPTR)"Indexing",(STRPTR)"Plugins","Appearance","Favorites","Application shortcuts","Accessibility","Extras","Sources",NULL};
-static char section_button_labels[9][24];
+static STRPTR page_names[]={(STRPTR)"General",(STRPTR)"Indexing",(STRPTR)"Plugins","Appearance","Favorites","Application shortcuts","Accessibility","Extras","Sources","Appearance","Notifications",NULL};
+static char section_button_labels[SECTION_COUNT][24];
 static STRPTR compact_labels[]={(STRPTR)"Auto",(STRPTR)"Always",(STRPTR)"Never",NULL};
 
 /* Localisation: Beam68Prefs.catalog (PROGDIR:Catalogs or LOCALE:Catalogs). */
@@ -258,7 +266,7 @@ static void prefs_locale_open(void)
 {
     static const int pages[]={PMSG_PAGE_GENERAL,PMSG_PAGE_INDEXING,PMSG_PAGE_PLUGINS,
         PMSG_PAGE_APPEARANCE,PMSG_PAGE_FAVORITES,PMSG_PAGE_APPLICATIONS,PMSG_PAGE_ACCESSIBILITY,
-        PMSG_PAGE_EXTRAS,PMSG_PAGE_SOURCES,PMSG_PAGE_APPEARANCE};
+        PMSG_PAGE_EXTRAS,PMSG_PAGE_SOURCES,PMSG_PAGE_APPEARANCE,PMSG_PAGE_NOTIFICATIONS};
     struct TagItem tags[2];
     int i;
     LocaleBase=(struct LocaleBase *)OpenLibrary("locale.library",38);
@@ -267,7 +275,7 @@ static void prefs_locale_open(void)
         tags[1].ti_Tag=TAG_DONE; tags[1].ti_Data=0;
         prefs_catalog=OpenCatalogA(NULL,(STRPTR)"Beam68Prefs.catalog",tags);
     }
-    for (i=0;i<10;i++) page_names[i]=(STRPTR)pstr(pages[i]);
+    for (i=0;i<=PAGE_LAST;i++) page_names[i]=(STRPTR)pstr(pages[i]);
     compact_labels[0]=(STRPTR)pstr(PMSG_COMPACT_AUTO);
     compact_labels[1]=(STRPTR)pstr(PMSG_COMPACT_ALWAYS);
     compact_labels[2]=(STRPTR)pstr(PMSG_COMPACT_NEVER);
@@ -480,7 +488,10 @@ static void build_labels(void)
             sprintf(theme_labels[i],"%s",beam_theme_name(i));
             theme_cycle_labels[i]=(STRPTR)theme_labels[i];
         } else if (page==PAGE_FAVORITES) {
-            sprintf(favorite_labels[i],"[%s] %s",favorites.groups[i],favorites.paths[i]);
+            char name[BEAM_MAX_NAME],saved[BEAM_QUERY_LEN+1];
+            if(beam_saved_search_parse(favorites.paths[i],name,sizeof(name),saved,sizeof(saved)))
+                snprintf(favorite_labels[i],sizeof(favorite_labels[i]),"[%s] %s: %s",favorites.groups[i],name,saved);
+            else sprintf(favorite_labels[i],"[%s] %s",favorites.groups[i],favorites.paths[i]);
         }
         label_nodes[i].ln_Name=(STRPTR)((page==PAGE_DIRS)?
                            config.dirs[i]:(page==PAGE_PLUGINS)?
@@ -527,16 +538,22 @@ static int build_window(void)
     build_labels();
     last=CreateContext(&gadgets);
     if (!last) return 0;
-    /* Six sections; related settings use a cycle within General/Appearance. */
+    last=add_gadget(BUTTON_KIND,last,G_SEARCH,16,23,145,15,pstr(PMSG_FIND_SETTINGS),PLACETEXT_IN);g[G_SEARCH]=last;
+    /* Related settings use a cycle within General/Appearance. */
     section_height=(config.large_gadgets && h>=300)?21:(h>=260?17:15);
     section_step=(config.large_gadgets && h>=300)?24:(h>=260?20:16);
-    for (i=0;i<6;i++) {
+    if(40+(SECTION_COUNT-1)*section_step+section_height>button_y-4) {
+        section_step=(button_y-44)/SECTION_COUNT;
+        section_height=section_step-1;
+    }
+    for (i=0;i<SECTION_COUNT;i++) {
         int selected_page=page==PAGE_ACCESSIBILITY || page==PAGE_LAYOUT?PAGE_APPEARANCE:
             page==PAGE_EXTRAS || page==PAGE_SOURCES?PAGE_GENERAL:page;
         UWORD id=(UWORD)(G_SECTION_FIRST+i);
-        sprintf(section_button_labels[i],"%c %.20s",i==selected_page?'>':' ',i==PAGE_ADVANCED?pstr(PMSG_APPLICATION_SHORTCUTS_NAV):(const char *)page_names[i]);
+        sprintf(section_button_labels[i],"%c %.20s",section_pages[i]==selected_page?'>':' ',section_pages[i]==PAGE_ADVANCED?pstr(PMSG_APPLICATION_SHORTCUTS_NAV):(const char *)page_names[section_pages[i]]);
         last=add_gadget(BUTTON_KIND,last,id,16,40+i*section_step,145,section_height,
                         section_button_labels[i],PLACETEXT_IN);
+        g[id]=last;
     }
     if(page==PAGE_GENERAL || page==PAGE_EXTRAS || page==PAGE_SOURCES) {
         static STRPTR groups[]={"Startup","Behaviour","Sources",NULL};
@@ -582,6 +599,10 @@ static int build_window(void)
           last=add_tagged(CYCLE_KIND,last,G_INDEX_VIEW,right,23,250,15,"",0,
               GTCY_Labels,(ULONG)groups,GTCY_Active,(ULONG)index_settings_view);
           g[G_INDEX_VIEW]=last; }
+        if(!index_settings_view) {
+            last=add_tagged(BUTTON_KIND,last,G_DIR_RULES,right+260,23,140,15,pstr(PMSG_DIR_RULES),PLACETEXT_IN,
+                GA_Disabled,(ULONG)(selection<0 || selection>=config.dir_count),TAG_IGNORE,0);g[G_DIR_RULES]=last;
+        }
         if(index_settings_view) {
         last=add_tagged(INTEGER_KIND,last,G_DEPTH,right+72,40,65,14,
                         pstr(PMSG_DEPTH),PLACETEXT_LEFT,
@@ -680,6 +701,10 @@ static int build_window(void)
                         GA_Disabled,(ULONG)(selection<0 || selection>=config.plugin_file_count ||
                         beam_catalog_is_bundled(&config,selection,&plugin_metadata[selection])),TAG_IGNORE,0); g[G_REMOVE]=last;
     } else if (page==PAGE_FAVORITES) {
+        {char name[BEAM_MAX_NAME],query[BEAM_QUERY_LEN+1];
+         int editable=selection>=0 && selection<favorites.count && beam_saved_search_parse(favorites.paths[selection],name,sizeof(name),query,sizeof(query));
+         last=add_tagged(BUTTON_KIND,last,G_DETAILS,right+238,42,content_width-238,17,pstr(PMSG_EDIT_SEARCH),PLACETEXT_IN,
+             GA_Disabled,(ULONG)!editable,TAG_IGNORE,0);g[G_DETAILS]=last;}
         last=add_tagged(STRING_KIND,last,G_FAVORITE_GROUP,right+72,44,
                         150,14,pstr(PMSG_GROUP),PLACETEXT_LEFT,
                         GTST_String,(ULONG)BEAM_FAVORITE_DEFAULT_GROUP,
@@ -840,7 +865,17 @@ static int build_window(void)
         last=add_tagged(INTEGER_KIND,last,G_RECENT_DOCS,right+330,108,50,14,
                         pstr(PMSG_RECENT_DOCS),PLACETEXT_LEFT,
                         GTIN_Number,(ULONG)config.recent_docs_max,GTIN_MaxChars,2);g[G_RECENT_DOCS]=last;
-
+    } else if(page==PAGE_NOTIFICATIONS) {
+        last=add_tagged(CHECKBOX_KIND,last,G_AMINOTIS,right+20,40,22,12,
+                        pstr(PMSG_AMINOTIS),PLACETEXT_RIGHT,
+                        GTCB_Checked,config.aminotis,TAG_IGNORE,0);g[G_AMINOTIS]=last;
+        {
+            static const int descriptions[]={PMSG_NOTIFY_SERVICE,PMSG_NOTIFY_DOWNLOADS,
+                PMSG_NOTIFY_INDEXING,PMSG_NOTIFY_QUIET};
+            for(i=0;i<4;i++)
+                last=add_tagged(TEXT_KIND,last,0,right+20,66+i*18,content_width-20,12,"",0,
+                    GTTX_Text,(ULONG)pstr(descriptions[i]),TAG_IGNORE,0);
+        }
     }
     if (page==PAGE_GENERAL) {
         launcher_running=beam_control_running();
@@ -1015,6 +1050,8 @@ static void collect_page(void)
             beam_copy(config.bookmark_files,beam_trim(text),sizeof(config.bookmark_files));
         if ((text=gadget_text(G_URL_COMMAND)) && *beam_trim(text))
             beam_copy(config.url_command,beam_trim(text),sizeof(config.url_command));
+    } else if(page==PAGE_NOTIFICATIONS) {
+        if (g[G_AMINOTIS]) config.aminotis=!!(g[G_AMINOTIS]->Flags&GFLG_SELECTED);
     } else if (page==PAGE_EXTRAS) {
         char *text;
         if ((text=gadget_text(G_QUICK_LAUNCH)))
@@ -1266,6 +1303,109 @@ static void add_bookmark_file(void)
         GT_SetGadgetAttrs(g[G_BOOKMARK_FILES],win,NULL,GTST_String,(ULONG)config.bookmark_files,TAG_DONE);
 }
 
+/* Edits only the pending Preferences model. Main Use/Save commits it. */
+static void directory_rules(void)
+{
+    struct Gadget *list=NULL,*last,*mode_g,*depth_g,*patterns_g;
+    struct Window *dialog=NULL;struct IntuiMessage *message;
+    STRPTR modes[4];int root=selection,mode,finished=0,width,height=158;
+    if(page!=PAGE_DIRS || root<0 || root>=config.dir_count)return;
+    modes[0]=(STRPTR)pstr(PMSG_RULE_INHERIT);modes[1]=(STRPTR)pstr(PMSG_RULE_LIMITED);
+    modes[2]=(STRPTR)pstr(PMSG_RULE_UNLIMITED);modes[3]=NULL;
+    mode=config.dir_depth[root]==BEAM_DEPTH_INHERIT?0:config.dir_depth[root]<0?2:1;
+    width=(int)screen->Width-20;if(width>610)width=610;
+    last=CreateContext(&list);
+    last=add_tagged(CYCLE_KIND,last,1,120,28,width-135,15,pstr(PMSG_DEPTH),PLACETEXT_LEFT,
+        GTCY_Labels,(ULONG)modes,GTCY_Active,(ULONG)mode);mode_g=last;
+    last=add_tagged(INTEGER_KIND,last,2,120,50,70,14,pstr(PMSG_RULE_LEVELS),PLACETEXT_LEFT,
+        GTIN_Number,(ULONG)(config.dir_depth[root]>=0?config.dir_depth[root]:config.max_depth>=0?config.max_depth:4),GTIN_MaxChars,2);depth_g=last;
+    last=add_tagged(STRING_KIND,last,3,120,75,width-135,14,pstr(PMSG_FILE_PATTERNS),PLACETEXT_LEFT,
+        GTST_String,(ULONG)config.dir_patterns[root],GTST_MaxChars,BEAM_FILE_PATTERNS_LEN-1);patterns_g=last;
+    last=add_gadget(TEXT_KIND,last,4,15,97,width-30,12,pstr(PMSG_RULE_HINT),PLACETEXT_IN);
+    last=add_gadget(BUTTON_KIND,last,5,width-215,height-27,95,18,pstr(PMSG_RULE_APPLY),PLACETEXT_IN);
+    last=add_gadget(BUTTON_KIND,last,6,width-110,height-27,95,18,pstr(PMSG_CANCEL),PLACETEXT_IN);
+    if(!last || !mode_g || !depth_g || !patterns_g)goto finish;
+    dialog=OpenWindowTags(NULL,WA_PubScreen,(ULONG)screen,WA_Title,(ULONG)pstr(PMSG_DIR_RULES),
+        WA_Left,(ULONG)(((int)screen->Width-width)/2),WA_Top,(ULONG)screen->BarHeight+2,
+        WA_Width,(ULONG)width,WA_Height,(ULONG)height,WA_Gadgets,(ULONG)list,
+        WA_DragBar,TRUE,WA_CloseGadget,TRUE,WA_Activate,TRUE,WA_SmartRefresh,TRUE,
+        WA_IDCMP,IDCMP_GADGETUP|IDCMP_CLOSEWINDOW|IDCMP_RAWKEY|IDCMP_REFRESHWINDOW,TAG_DONE);
+    if(!dialog)goto finish;
+    GT_RefreshWindow(dialog,NULL);
+    GT_SetGadgetAttrs(depth_g,dialog,NULL,GA_Disabled,(ULONG)(mode!=1),TAG_DONE);
+    while(!finished) {
+        WaitPort(dialog->UserPort);
+        while((message=GT_GetIMsg(dialog->UserPort))) {
+            ULONG cls=message->Class;UWORD code=message->Code;
+            struct Gadget *gadget=(struct Gadget *)message->IAddress;
+            unsigned int id=cls==IDCMP_GADGETUP && gadget?gadget->GadgetID:0;
+            GT_ReplyIMsg(message);if(finished)continue;
+            if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==PREF_RAW_ESCAPE) || (cls==IDCMP_GADGETUP && id==6))finished=1;
+            else if(cls==IDCMP_REFRESHWINDOW){GT_BeginRefresh(dialog);GT_EndRefresh(dialog,TRUE);}
+            else if(cls==IDCMP_GADGETUP && id==1) {
+                mode=code;GT_SetGadgetAttrs(depth_g,dialog,NULL,GA_Disabled,(ULONG)(mode!=1),TAG_DONE);
+            } else if(cls==IDCMP_GADGETUP && id==5) {
+                char *pattern=((struct StringInfo *)patterns_g->SpecialInfo)->Buffer;
+                LONG depth=((struct StringInfo *)depth_g->SpecialInfo)->LongInt;
+                if((mode==1 && (depth<0 || depth>16)) || strchr(pattern,'|') || strchr(pattern,'\r') || strchr(pattern,'\n')) {
+                    DisplayBeep(screen);SetWindowTitles(dialog,(STRPTR)pstr(PMSG_INVALID_VALUES),(STRPTR)~0UL);
+                } else {
+                    config.dir_depth[root]=mode==0?BEAM_DEPTH_INHERIT:mode==2?-1:(int)depth;
+                    beam_copy(config.dir_patterns[root],pattern,BEAM_FILE_PATTERNS_LEN);finished=1;
+                }
+            }
+        }
+    }
+finish:
+    if(dialog)CloseWindow(dialog);
+    if(list)FreeGadgets(list);
+    if(win)ActivateWindow(win);
+}
+
+static void edit_saved_search(void)
+{
+    struct Gadget *list=NULL,*last,*name_g,*query_g;struct Window *dialog=NULL;
+    struct IntuiMessage *message;char name[BEAM_MAX_NAME],query[BEAM_QUERY_LEN+1];
+    int index=selection,width=(int)screen->Width-20,finished=0,changed=0;
+    if(page!=PAGE_FAVORITES || index<0 || index>=favorites.count ||
+       !beam_saved_search_parse(favorites.paths[index],name,sizeof(name),query,sizeof(query)))return;
+    collect_page();if(width>610)width=610;
+    last=CreateContext(&list);
+    last=add_tagged(STRING_KIND,last,1,90,29,width-105,14,pstr(PMSG_SEARCH_NAME),PLACETEXT_LEFT,
+        GTST_String,(ULONG)name,GTST_MaxChars,BEAM_MAX_NAME-1);name_g=last;
+    last=add_tagged(STRING_KIND,last,2,90,54,width-105,14,pstr(PMSG_SEARCH_QUERY),PLACETEXT_LEFT,
+        GTST_String,(ULONG)query,GTST_MaxChars,BEAM_QUERY_LEN);query_g=last;
+    last=add_gadget(TEXT_KIND,last,0,15,79,width-30,12,pstr(PMSG_SEARCH_EDIT_HINT),PLACETEXT_IN);
+    last=add_gadget(BUTTON_KIND,last,3,width-215,104,95,18,pstr(PMSG_RULE_APPLY),PLACETEXT_IN);
+    last=add_gadget(BUTTON_KIND,last,4,width-110,104,95,18,pstr(PMSG_CANCEL),PLACETEXT_IN);
+    if(!last || !name_g || !query_g)goto finish;
+    dialog=OpenWindowTags(NULL,WA_PubScreen,(ULONG)screen,WA_Title,(ULONG)pstr(PMSG_EDIT_SEARCH),
+        WA_Left,(ULONG)(((int)screen->Width-width)/2),WA_Top,(ULONG)screen->BarHeight+2,
+        WA_Width,(ULONG)width,WA_Height,140UL,WA_Gadgets,(ULONG)list,
+        WA_DragBar,TRUE,WA_CloseGadget,TRUE,WA_Activate,TRUE,WA_SmartRefresh,TRUE,
+        WA_IDCMP,IDCMP_GADGETUP|IDCMP_CLOSEWINDOW|IDCMP_RAWKEY|IDCMP_REFRESHWINDOW,TAG_DONE);
+    if(!dialog)goto finish;
+    GT_RefreshWindow(dialog,NULL);
+    while(!finished){WaitPort(dialog->UserPort);while((message=GT_GetIMsg(dialog->UserPort))){
+        ULONG cls=message->Class;UWORD code=message->Code;
+        struct Gadget *gadget=(struct Gadget *)message->IAddress;
+        unsigned int id=cls==IDCMP_GADGETUP && gadget?gadget->GadgetID:0;
+        GT_ReplyIMsg(message);if(finished)continue;
+        if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==PREF_RAW_ESCAPE) || (cls==IDCMP_GADGETUP && id==4))finished=1;
+        else if(cls==IDCMP_REFRESHWINDOW){GT_BeginRefresh(dialog);GT_EndRefresh(dialog,TRUE);}
+        else if(cls==IDCMP_GADGETUP && id==3){
+            char *n=((struct StringInfo *)name_g->SpecialInfo)->Buffer;
+            char *q=((struct StringInfo *)query_g->SpecialInfo)->Buffer;
+            if(!beam_saved_search_edit(&favorites,index,beam_trim(n),beam_trim(q))){DisplayBeep(screen);SetWindowTitles(dialog,(STRPTR)pstr(PMSG_INVALID_VALUES),(STRPTR)~0UL);}
+            else {changed=finished=1;favorites_changed=1;}
+        }
+    }}
+finish:
+    if(dialog)CloseWindow(dialog);
+    if(list)FreeGadgets(list);
+    if(changed){close_window();if(!build_window())done=1;}else if(win)ActivateWindow(win);
+}
+
 static void modify_list(int remove)
 {
     char path[BEAM_MAX_PATH],*input;
@@ -1328,12 +1468,17 @@ static void modify_list(int remove)
         }
         for (i=selection;i<n-1;i++) {
             beam_copy(data[i],data[i+1],BEAM_MAX_PATH);
+            if(page==PAGE_DIRS) {
+                config.dir_depth[i]=config.dir_depth[i+1];
+                beam_copy(config.dir_patterns[i],config.dir_patterns[i+1],BEAM_FILE_PATTERNS_LEN);
+            }
             if (page==PAGE_PLUGINS) {
                 config.plugin_preview_delay[i]=config.plugin_preview_delay[i+1];
                 config.plugin_preview_disabled[i]=config.plugin_preview_disabled[i+1];
             }
         }
         --n;
+        if(page==PAGE_DIRS){config.dir_depth[n]=BEAM_DEPTH_INHERIT;config.dir_patterns[n][0]=0;}
         if (page==PAGE_PLUGINS) {
             config.plugin_preview_delay[n]=0;config.plugin_preview_disabled[n]=0;
         }
@@ -1419,8 +1564,11 @@ static void show_selected_appearance(void)
 
 static void show_selected_favorite(void)
 {
-    if (!win || page!=PAGE_FAVORITES || selection<0 ||
-        selection>=(int)favorites.count) return;
+    char name[BEAM_MAX_NAME],query[BEAM_QUERY_LEN+1];
+    if (!win || page!=PAGE_FAVORITES) return;
+    if(g[G_DETAILS])GT_SetGadgetAttrs(g[G_DETAILS],win,NULL,GA_Disabled,(ULONG)!(selection>=0 && selection<favorites.count &&
+        beam_saved_search_parse(favorites.paths[selection],name,sizeof(name),query,sizeof(query))),TAG_DONE);
+    if(selection<0 || selection>=(int)favorites.count)return;
     if (g[G_ENTRY]) GT_SetGadgetAttrs(g[G_ENTRY],win,NULL,
         GTST_String,(ULONG)favorites.paths[selection],TAG_DONE);
     if (g[G_FAVORITE_GROUP]) GT_SetGadgetAttrs(g[G_FAVORITE_GROUP],win,NULL,
@@ -2447,6 +2595,7 @@ static void move_list_selection(int direction)
     else show_selected_plugin();
     show_selected_appearance();
     show_selected_favorite();
+    if(page==PAGE_DIRS && g[G_DIR_RULES])GT_SetGadgetAttrs(g[G_DIR_RULES],win,NULL,GA_Disabled,(ULONG)(selection<0 || selection>=config.dir_count),TAG_DONE);
 }
 
 /* Quitting saves history and health files first, which can take several
@@ -2612,7 +2761,7 @@ static void show_guide(void)
 {
     static const char *nodes[]={"PREFS_GENERAL","PREFS_INDEXING","PREFS_PLUGINS",
         "PREFS_APPEARANCE","PREFS_FAVORITES","PREFS_APPLICATIONS","PREFS_ACCESSIBILITY",
-        "PREFS_EXTRAS","PREFS_SOURCES","PREFS_APPEARANCE"};
+        "PREFS_EXTRAS","PREFS_SOURCES","PREFS_APPEARANCE","PREFS_NOTIFICATIONS"};
     char path[BEAM_MAX_PATH],manifest[BEAM_MAX_PATH];
     struct NewAmigaGuide nag;
     AMIGAGUIDECONTEXT handle;
@@ -2658,11 +2807,151 @@ static void show_about(void)
     EasyRequestArgs(win,&es,NULL,args);
 }
 
+struct SettingsTarget { const char *name,*words;UBYTE page,view;UWORD gadget,name_id,words_id; };
+static const struct SettingsTarget settings_targets[]={
+    {"Hotkey","shortcut keyboard open launcher",PAGE_GENERAL,0,G_HOTKEY,PMSG_FIND_TARGET_0,PMSG_FIND_WORDS_0},
+    {"Index capacity","maximum items memory limit",PAGE_GENERAL,0,G_MAXITEMS,PMSG_FIND_TARGET_1,PMSG_FIND_WORDS_1},
+    {"Visible results","rows search list",PAGE_GENERAL,0,G_VISIBLE,PMSG_FIND_TARGET_2,PMSG_FIND_WORDS_2},
+    {"History","recent ranking learning",PAGE_GENERAL,0,G_HISTORY,PMSG_FIND_TARGET_3,PMSG_FIND_WORDS_3},
+    {"Index cache","startup speed disk",PAGE_GENERAL,0,G_CACHE,PMSG_FIND_TARGET_4,PMSG_FIND_WORDS_4},
+    {"Shell commands","execute command console",PAGE_GENERAL,0,G_SHELL_COMMANDS,PMSG_FIND_TARGET_5,PMSG_FIND_WORDS_5},
+    {"Directories","drawers indexing roots",PAGE_DIRS,0,G_LIST,PMSG_FIND_TARGET_6,PMSG_FIND_WORDS_6},
+    {"Drawer rules","per directory depth filename patterns",PAGE_DIRS,0,G_LIST,PMSG_FIND_TARGET_7,PMSG_FIND_WORDS_7},
+    {"Scan depth","indexing recursion unlimited levels",PAGE_DIRS,1,G_DEPTH,PMSG_FIND_TARGET_8,PMSG_FIND_WORDS_8},
+    {"Filename patterns","indexing files filter",PAGE_DIRS,1,G_FILE_PATTERNS,PMSG_FIND_TARGET_9,PMSG_FIND_WORDS_9},
+    {"Excluded drawers","indexing privacy ignore directories",PAGE_DIRS,1,G_EXCLUDED,PMSG_FIND_TARGET_10,PMSG_FIND_WORDS_10},
+    {"Scan icons","indexing applications workbench",PAGE_DIRS,1,G_ICONS,PMSG_FIND_TARGET_11,PMSG_FIND_WORDS_11},
+    {"Scan executables","indexing applications shell",PAGE_DIRS,1,G_EXES,PMSG_FIND_TARGET_12,PMSG_FIND_WORDS_12},
+    {"Index files","documents search",PAGE_DIRS,1,G_INDEX_FILES,PMSG_FIND_TARGET_13,PMSG_FIND_WORDS_13},
+    {"Index drawers","folders search",PAGE_DIRS,1,G_INDEX_DRAWERS,PMSG_FIND_TARGET_14,PMSG_FIND_WORDS_14},
+    {"Plugins","enable disable priority import settings",PAGE_PLUGINS,0,G_LIST,PMSG_FIND_TARGET_15,PMSG_FIND_WORDS_15},
+    {"Plugin timeout","seconds slow network",PAGE_PLUGINS,0,G_TIMEOUT,PMSG_FIND_TARGET_16,PMSG_FIND_WORDS_16},
+    {"Theme palette","appearance colors mocha restore",PAGE_APPEARANCE,0,G_THEME_CYCLE,PMSG_FIND_TARGET_17,PMSG_FIND_WORDS_17},
+    {"Theme file","appearance import export",PAGE_APPEARANCE,0,G_THEME_PATH,PMSG_FIND_TARGET_18,PMSG_FIND_WORDS_18},
+    {"Launcher font","appearance text accessibility",PAGE_ACCESSIBILITY,0,G_FONT_NAME,PMSG_FIND_TARGET_19,PMSG_FIND_WORDS_19},
+    {"Font size","appearance text accessibility",PAGE_ACCESSIBILITY,0,G_FONT_SIZE,PMSG_FIND_TARGET_20,PMSG_FIND_WORDS_20},
+    {"Row spacing","appearance text accessibility",PAGE_ACCESSIBILITY,0,G_ROW_SPACING,PMSG_FIND_TARGET_21,PMSG_FIND_WORDS_21},
+    {"High contrast","appearance selection accessibility",PAGE_ACCESSIBILITY,0,G_HIGH_CONTRAST,PMSG_FIND_TARGET_22,PMSG_FIND_WORDS_22},
+    {"Larger gadgets","appearance preferences accessibility",PAGE_ACCESSIBILITY,0,G_LARGE_GADGETS,PMSG_FIND_TARGET_23,PMSG_FIND_WORDS_23},
+    {"Reduced colors","appearance low depth screen",PAGE_ACCESSIBILITY,0,G_REDUCED_COLORS,PMSG_FIND_TARGET_24,PMSG_FIND_WORDS_24},
+    {"Window width","appearance layout dimensions",PAGE_LAYOUT,0,G_WIDTH,PMSG_FIND_TARGET_25,PMSG_FIND_WORDS_25},
+    {"Window height","appearance layout dimensions",PAGE_LAYOUT,0,G_HEIGHT,PMSG_FIND_TARGET_26,PMSG_FIND_WORDS_26},
+    {"Detailed rows","appearance two lines paths results",PAGE_LAYOUT,0,G_DETAILED_ROWS,PMSG_FIND_TARGET_27,PMSG_FIND_WORDS_27},
+    {"Icon preview","appearance selected result",PAGE_LAYOUT,0,G_PREVIEW,PMSG_FIND_TARGET_28,PMSG_FIND_WORDS_28},
+    {"Favorites","pinned saved searches groups",PAGE_FAVORITES,0,G_LIST,PMSG_FIND_TARGET_29,PMSG_FIND_WORDS_29},
+    {"Application shortcuts","aliases words custom actions",PAGE_ADVANCED,0,G_APP_PATH,PMSG_FIND_TARGET_30,PMSG_FIND_WORDS_30},
+    {"Favorite keys","quick launch shortcuts",PAGE_EXTRAS,0,G_QUICK_LAUNCH,PMSG_FIND_TARGET_31,PMSG_FIND_WORDS_31},
+    {"Plugin RAM copies","cache memory execution",PAGE_EXTRAS,0,G_PLUGIN_CACHE,PMSG_FIND_TARGET_32,PMSG_FIND_WORDS_32},
+    {"Result limit","search results kept",PAGE_EXTRAS,0,G_RESULTS_MAX,PMSG_FIND_TARGET_33,PMSG_FIND_WORDS_33},
+    {"Browse limit","drawer entries",PAGE_EXTRAS,0,G_BROWSE_MAX,PMSG_FIND_TARGET_34,PMSG_FIND_WORDS_34},
+    {"Hidden results","privacy history limit",PAGE_EXTRAS,0,G_HIDDEN_MAX,PMSG_FIND_TARGET_35,PMSG_FIND_WORDS_35},
+    {"Recent documents","history limit",PAGE_EXTRAS,0,G_RECENT_DOCS,PMSG_FIND_TARGET_36,PMSG_FIND_WORDS_36},
+    {"ARexx scripts","sources rexx index",PAGE_SOURCES,0,G_INDEX_REXX,PMSG_FIND_TARGET_37,PMSG_FIND_WORDS_37},
+    {"Bookmarks","sources browser url files",PAGE_SOURCES,0,G_BOOKMARK_FILES,PMSG_FIND_TARGET_38,PMSG_FIND_WORDS_38},
+    {"Open URL","sources browser command",PAGE_SOURCES,0,G_URL_COMMAND,PMSG_FIND_TARGET_39,PMSG_FIND_WORDS_39}
+    ,{"AmiNotis notifications","download indexing notifications alerts",PAGE_NOTIFICATIONS,0,G_AMINOTIS,PMSG_FIND_AMINOTIS,PMSG_FIND_AMINOTIS_WORDS}
+};
+#define SETTINGS_TARGET_COUNT ((int)(sizeof(settings_targets)/sizeof(settings_targets[0])))
+#define SETTINGS_HIT_MAX (SETTINGS_TARGET_COUNT+BEAM_MAX_PLUGINS)
+static int settings_target_match(const char *query,int index)
+{
+    char words[320];snprintf(words,sizeof(words),"%s %s %s",settings_targets[index].name,settings_targets[index].words,pstr(settings_targets[index].words_id));
+    return beam_settings_match(query,pstr(settings_targets[index].name_id),words);
+}
+static int pending_setting=-1,pending_setting_plugin=-1;
+static int settings_hits(const char *query,struct List *labels,struct Node *nodes,
+                         char rows[][96],int *targets,int *plugins)
+{
+    int i,count=0,plugin_target=0;NewList(labels);
+    for(i=0;i<SETTINGS_TARGET_COUNT;i++)if(settings_targets[i].page==PAGE_PLUGINS && settings_targets[i].gadget==G_LIST){plugin_target=i;break;}
+    for(i=0;i<SETTINGS_TARGET_COUNT;i++)if(settings_target_match(query,i)) {
+        snprintf(rows[count],96,"%s",pstr(settings_targets[i].name_id));
+        targets[count]=i;plugins[count]=-1;nodes[count].ln_Name=rows[count];AddTail(labels,&nodes[count]);count++;
+    }
+    for(i=0;i<config.plugin_file_count;i++)if(plugin_metadata[i].name[0] &&
+        beam_settings_match(query,plugin_metadata[i].name,"plugin settings enable disable priority")) {
+        snprintf(rows[count],96,"%s: %.64s",pstr(PMSG_PAGE_PLUGINS),plugin_metadata[i].name);
+        targets[count]=plugin_target;plugins[count]=i;nodes[count].ln_Name=rows[count];AddTail(labels,&nodes[count]);count++;
+    }
+    return count;
+}
+static void search_settings(void)
+{
+    static struct Node nodes[SETTINGS_HIT_MAX];static char rows[SETTINGS_HIT_MAX][96];
+    int targets[SETTINGS_HIT_MAX],plugins[SETTINGS_HIT_MAX];
+    struct Gadget *list=NULL,*last,*query_g,*results_g,*open_g;
+    struct Window *dialog=NULL;struct IntuiMessage *message;struct List labels;
+    char previous[64]="";int count,selected=0,finished=0,width,height,list_top=51;
+    {unsigned char claimed[256]={0};int i;for(i=0;i<config.plugin_file_count;i++)beam_catalog_inspect(&config,i,claimed,&plugin_metadata[i]);}
+    count=settings_hits("",&labels,nodes,rows,targets,plugins);
+    width=(int)screen->Width-20;if(width>610)width=610;
+    height=(int)screen->Height-(int)screen->BarHeight-6;if(height>300)height=300;
+    last=CreateContext(&list);
+    last=add_tagged(STRING_KIND,last,1,16,28,width-32,14,"",0,GTST_String,(ULONG)"",GTST_MaxChars,63);query_g=last;
+    last=add_tagged(LISTVIEW_KIND,last,2,16,list_top,width-32,height-list_top-35,"",0,
+        GTLV_Labels,(ULONG)&labels,GTLV_Selected,0);results_g=last;
+    last=add_tagged(BUTTON_KIND,last,3,width-215,height-26,95,18,pstr(PMSG_SETTINGS_OPEN),PLACETEXT_IN,
+        GA_Disabled,(ULONG)!count,TAG_IGNORE,0);open_g=last;
+    last=add_gadget(BUTTON_KIND,last,4,width-110,height-26,95,18,pstr(PMSG_CANCEL),PLACETEXT_IN);
+    if(!last || !query_g || !results_g || !open_g)goto finish;
+    dialog=OpenWindowTags(NULL,WA_PubScreen,(ULONG)screen,WA_Title,(ULONG)pstr(PMSG_FIND_SETTINGS),
+        WA_Left,(ULONG)(((int)screen->Width-width)/2),WA_Top,(ULONG)screen->BarHeight+2,
+        WA_Width,(ULONG)width,WA_Height,(ULONG)height,WA_Gadgets,(ULONG)list,
+        WA_DragBar,TRUE,WA_CloseGadget,TRUE,WA_Activate,TRUE,WA_SmartRefresh,TRUE,
+        WA_IDCMP,STRINGIDCMP|LISTVIEWIDCMP|IDCMP_CLOSEWINDOW|IDCMP_RAWKEY|IDCMP_REFRESHWINDOW|IDCMP_INTUITICKS,TAG_DONE);
+    if(!dialog)goto finish;
+    GT_RefreshWindow(dialog,NULL);ActivateGadget(query_g,dialog,NULL);
+    while(!finished) {
+        WaitPort(dialog->UserPort);
+        while((message=GT_GetIMsg(dialog->UserPort))) {
+            ULONG cls=message->Class;UWORD code=message->Code;
+            struct Gadget *gadget=(struct Gadget *)message->IAddress;
+            unsigned int id=cls==IDCMP_GADGETUP && gadget?gadget->GadgetID:0;
+            GT_ReplyIMsg(message);if(finished)continue;
+            if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==PREF_RAW_ESCAPE) || (cls==IDCMP_GADGETUP && id==4))finished=1;
+            else if(cls==IDCMP_REFRESHWINDOW){GT_BeginRefresh(dialog);GT_EndRefresh(dialog,TRUE);}
+            else {
+                const char *query=((struct StringInfo *)query_g->SpecialInfo)->Buffer;
+                if(strcmp(query,previous)) {
+                    GT_SetGadgetAttrs(results_g,dialog,NULL,GTLV_Labels,~0UL,TAG_DONE);
+                    beam_copy(previous,query,sizeof(previous));count=settings_hits(query,&labels,nodes,rows,targets,plugins);selected=count?0:-1;
+                    GT_SetGadgetAttrs(results_g,dialog,NULL,GTLV_Labels,(ULONG)&labels,GTLV_Selected,(ULONG)selected,GTLV_Top,0,TAG_DONE);
+                    GT_SetGadgetAttrs(open_g,dialog,NULL,GA_Disabled,(ULONG)!count,TAG_DONE);
+                }
+                if(cls==IDCMP_GADGETUP && id==2)selected=code==0xffff?-1:(int)code;
+                else if(cls==IDCMP_RAWKEY && (code==PREF_RAW_UP || code==PREF_RAW_DOWN) && count) {
+                    selected=beam_result_navigate(selected,count,code==PREF_RAW_UP?-1:1,0,0,1);
+                    GT_SetGadgetAttrs(results_g,dialog,NULL,GTLV_Selected,(ULONG)selected,GTLV_MakeVisible,(ULONG)selected,TAG_DONE);
+                } else if(cls==IDCMP_GADGETUP && (id==3 || (id==1 && code!=PREF_RAW_ESCAPE))) {
+                    if(selected>=0 && selected<count){pending_setting=targets[selected];pending_setting_plugin=plugins[selected];finished=1;}
+                }
+            }
+        }
+    }
+finish:
+    if(dialog)CloseWindow(dialog);
+    if(list)FreeGadgets(list);
+    if(win)ActivateWindow(win);
+}
+static void open_pending_setting(void)
+{
+    const struct SettingsTarget *target;
+    if(pending_setting<0 || pending_setting>=SETTINGS_TARGET_COUNT)return;
+    target=&settings_targets[pending_setting];pending_setting=-1;
+    collect_page();close_window();plugin_settings_mode=0;plugin_settings_plugin=-1;
+    page=target->page;index_settings_view=target->view;selection=pending_setting_plugin;
+    pending_setting_plugin=-1;custom_colors_valid=1;
+    if(!build_window()){done=1;return;}
+    if(page==PAGE_PLUGINS && selection>=0){show_selected_plugin();GT_SetGadgetAttrs(g[G_LIST],win,NULL,GTLV_Selected,(ULONG)selection,GTLV_MakeVisible,(ULONG)selection,TAG_DONE);}
+    if(g[target->gadget])ActivateGadget(g[target->gadget],win,NULL);
+}
+
 static void handle_rawkey(UWORD code,UWORD qualifier)
 {
     int previous;
     if (code&IECODE_UP_PREFIX) return;
     if (capturing_hotkey) { capture_hotkey(code,qualifier); return; }
+    if((qualifier&IEQUALIFIER_CONTROL) && code==0x23){search_settings();return;}
     if (code==PREF_RAW_ESCAPE) {
         if (plugin_settings_mode) {
             int restore=plugin_settings_plugin;
@@ -2848,11 +3137,15 @@ static void handle_events(void)
         else if ((id>=G_SECTION_FIRST && id<=G_SECTION_LAST) || id==G_SECTION_EXTRAS ||
                  id==G_SECTION_SOURCES) {
             UBYTE next=(UBYTE)(id==G_SECTION_EXTRAS?PAGE_EXTRAS:
-                               id==G_SECTION_SOURCES?PAGE_SOURCES:id-G_SECTION_FIRST);
+                               id==G_SECTION_SOURCES?PAGE_SOURCES:section_pages[id-G_SECTION_FIRST]);
             /* Rebuilding while GadTools is draining this gadget event can
                leave a half-refreshed window on OS 3.x.  Defer it. */
             pending_page=(int)next;
             return;
+        } else if(id==G_SEARCH) {
+            search_settings();return;
+        } else if(id==G_DIR_RULES) {
+            directory_rules();
         } else if(id==G_INDEX_VIEW) {
             index_settings_view=(int)code;pending_page=PAGE_DIRS;return;
         } else if(id==G_GROUP) {
@@ -2873,10 +3166,11 @@ static void handle_events(void)
                 if (plugin_settings_mode) show_plugin_setting();
                 else show_selected_plugin();
             }
+            else if(page==PAGE_DIRS && g[G_DIR_RULES])GT_SetGadgetAttrs(g[G_DIR_RULES],win,NULL,GA_Disabled,(ULONG)(selection<0 || selection>=config.dir_count),TAG_DONE);
             else if (page==PAGE_ADVANCED) show_selected_application();
             else if (page==PAGE_FAVORITES) show_selected_favorite();
             else if (page==PAGE_APPEARANCE) show_selected_appearance();
-        } else if (id==G_DETAILS && !plugin_settings_mode) plugin_details();
+        } else if (id==G_DETAILS && !plugin_settings_mode) {if(page==PAGE_FAVORITES)edit_saved_search();else plugin_details();}
         else if (id==G_SETTINGS) edit_plugin_settings();
         else if (id==G_PLUGIN_SETTING_APPLY) {
             if (!apply_plugin_setting_value()) {
@@ -3032,14 +3326,14 @@ static int prefs_main(int argc,char **argv)
             for(view=0;view<(test_page==PAGE_DIRS?2:1);view++) {
                 page=(UBYTE)test_page;index_settings_view=view;
                 if(!build_window()){printf("FAIL: cannot build page %d/%d\n",test_page,view);ok=0;continue;}
-                for(a=0;a<113;a++)if(g[a]) {
+                for(a=0;a<116;a++)if(g[a]) {
                     struct Gadget *ga=g[a];
                     if(ga->LeftEdge<0 || ga->TopEdge<win->BorderTop ||
                        ga->LeftEdge+ga->Width>win->Width-win->BorderRight ||
                        ga->TopEdge+ga->Height>win->Height-win->BorderBottom) {
                         printf("FAIL: page %d/%d gadget %d outside window\n",test_page,view,a);ok=0;
                     }
-                    for(b=a+1;b<113;b++)if(g[b] && g[b]!=ga) {
+                    for(b=a+1;b<116;b++)if(g[b] && g[b]!=ga) {
                         struct Gadget *gb=g[b];
                         if(ga->LeftEdge<gb->LeftEdge+gb->Width && gb->LeftEdge<ga->LeftEdge+ga->Width &&
                            ga->TopEdge<gb->TopEdge+gb->Height && gb->TopEdge<ga->TopEdge+ga->Height) {
@@ -3068,6 +3362,7 @@ static int prefs_main(int argc,char **argv)
          * stale. Only consume IDCMP on the next event-loop iteration. */
         if (!rebuilt && !done && win && (signals&(1UL<<win->UserPort->mp_SigBit)))
             handle_events();
+        if(!done && pending_setting>=0){open_pending_setting();continue;}
         if (!done && pending_page>=0) {
             UBYTE next=(UBYTE)pending_page;
             pending_page=-1;

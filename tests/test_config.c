@@ -48,6 +48,8 @@ int main(void)
     beam_copy(c.hotkey,"rawkey control alt f10",sizeof(c.hotkey));
     c.max_items=512;
     c.history=0;
+    assert(c.aminotis==0);c.aminotis=1;
+    c.aminotis=2;assert(!beam_config_valid(&c));c.aminotis=1;
     c.index_cache=0;
     c.plugin_timeout=45;
     c.icon_preview=1;
@@ -77,6 +79,7 @@ int main(void)
     assert(file_has("build/testsettings/ENV/Beam68/Beam68.cfg","WINDOW_HEIGHT=180"));
     beam_config_defaults(&d);
     assert(beam_config_read_active(&d));
+    assert(d.aminotis==1);
     assert(d.max_items==512 && beam_equal(d.hotkey,c.hotkey) && d.history==0 && d.index_cache==0 && d.plugin_timeout==45 && d.icon_preview==1 && d.window_width==640 && d.window_height==180 && d.theme==BEAM_THEME_CUSTOM && d.shell_commands==0);
     assert(d.index_games==0 && !strcmp(d.whdload_command,"C:WHDLoad"));
     assert(d.theme_modified[BEAM_THEME_MOCHA] && !d.theme_modified[BEAM_THEME_LATTE]);
@@ -163,6 +166,20 @@ int main(void)
     d.max_items=0;
     assert(!beam_config_valid(&d));
     assert(!beam_config_write(&d,BEAM_CONFIG_ENV));
+    beam_config_defaults(&c);assert(c.dir_depth[0]==BEAM_DEPTH_INHERIT);
+    c.dir_depth[0]=-1;strcpy(c.dir_patterns[0],"*.mod;*.sid");c.dir_depth[1]=0;
+    assert(beam_config_write(&c,"rules.cfg"));
+    beam_config_defaults(&d);assert(beam_config_read(&d,"rules.cfg"));
+    assert(d.dir_depth[0]==-1 && !strcmp(d.dir_patterns[0],"*.mod;*.sid") && d.dir_depth[1]==0);
+    assert(beam_config_root_depth(&d,0)==-1 && beam_config_root_depth(&d,1)==0);
+    assert(beam_config_root_depth(&d,2)==d.max_depth && beam_config_root_depth(&d,-1)==d.max_depth);
+    write_text("build/testsettings/rules.cfg","DIR_RULE=2|*.txt|SYS:Tools\nDIR=SYS:Prefs\nDIR=SYS:Tools\n");
+    beam_config_defaults(&d);assert(beam_config_read(&d,"rules.cfg"));
+    assert(d.dir_depth[0]==BEAM_DEPTH_INHERIT && d.dir_depth[1]==2 && !strcmp(d.dir_patterns[1],"*.txt"));
+    write_text("build/testsettings/rules.cfg","DIR_RULE=20|*|SYS:Tools\nDIR=SYS:Tools\n");
+    beam_config_defaults(&d);assert(!beam_config_read(&d,"rules.cfg"));
+    c.dir_depth[0]=-3;assert(!beam_config_valid(&c));c.dir_depth[0]=0;
+    strcpy(c.dir_patterns[0],"*|bad");assert(!beam_config_valid(&c));
     puts("Config read/write, ENV/ENVARC fallback, backup, unknown keys: PASS");
     return 0;
 }

@@ -190,3 +190,27 @@ int beam_inline_complete(const char *typed,const char *name,char *out,unsigned i
     for(n=0;n<b;n++)if((unsigned char)name[n]<32 || (unsigned char)name[n]>126)return 0;
     memmove(out,typed,a);memmove(out+a,name+a,b-a+1);return 1;
 }
+
+static int settings_lower(int ch){return (ch>='A' && ch<='Z') || (ch>=192 && ch<=222 && ch!=215)?ch+32:ch;}
+static int settings_word(const char *text,const char *word,unsigned int length)
+{
+    unsigned int i;
+    if(!text)return 0;
+    for(;*text;text++) {
+        for(i=0;i<length && text[i];i++)if(settings_lower((unsigned char)text[i])!=settings_lower((unsigned char)word[i]))break;
+        if(i==length)return 1;
+    }
+    return 0;
+}
+int beam_settings_match(const char *query,const char *label,const char *keywords)
+{
+    const char *word;
+    if(!query || !label)return 0;
+    while(*query) {
+        while(*query==' ' || *query=='\t')query++;
+        word=query;while(*query && *query!=' ' && *query!='\t')query++;
+        if(query>word && !settings_word(label,word,(unsigned int)(query-word)) &&
+           !settings_word(keywords,word,(unsigned int)(query-word)))return 0;
+    }
+    return 1;
+}

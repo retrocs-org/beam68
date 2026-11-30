@@ -1,78 +1,78 @@
 {
   "ARexxRunner": {
-    "sha256": "d2328bb9184d62f0068460933290168fdefc0458ee5f05ad429f7419fe14db55",
-    "version": "0.1"
-  },
-  "AmiHASS": {
-    "sha256": "c1ea5bd2c5585b41642e9db1fe3f9cc485ea879dac55d9221ca12f192a7749d6",
-    "version": "0.1"
-  },
-  "AminetBrowser": {
-    "sha256": "889da1a1f9499ed348dfd456e5d5ed074169465cd29b9be9b6ca9746ecf03a22",
-    "version": "0.8"
-  },
-  "Calc": {
-    "sha256": "9eff0e78e1ed241fa293d63678169c56902d0bab90e57ea49846279ae16c95ec",
-    "version": "0.3"
-  },
-  "ClipboardTools": {
-    "sha256": "d0d8027f70ce8a613e0a19bc0f13da57b186f68ce701977c940a0fc37a358647",
+    "sha256": "b3bfd3e3a367089dbe60de03b8deb80bacf479c3f584ce6aab11714f7f52a5bf",
     "version": "0.2"
   },
+  "AmiHASS": {
+    "sha256": "a8fc0e52ff2fa815526bd45ee2964416cd668e84d66eb00e30c7b7a800fc060b",
+    "version": "0.2"
+  },
+  "AminetBrowser": {
+    "sha256": "70d0fa441467b90b0d982912c5bbac5621346b9c35d072d3e1658b55e8d3a2b8",
+    "version": "0.11"
+  },
+  "Calc": {
+    "sha256": "34c7c3fdd7e5d38b642eb76ed840105b7bf3d378af73a546b0d4eeef70c667fe",
+    "version": "0.4"
+  },
+  "ClipboardTools": {
+    "sha256": "50de720da6ab6c448511528ce8e482915375ec2d021245c467d149113063bee5",
+    "version": "0.3"
+  },
   "Clock": {
-    "sha256": "f103ddd2ef4b976850b922c1018c8a3de6aae9678f16dd2b5125481087beb5a8",
-    "version": "0.1"
+    "sha256": "25db1bb175f2a22d84114723b7e8d3df3b4415c3e9f0e0cf560bb779e1655cb2",
+    "version": "0.2"
   },
   "DOpus": {
-    "sha256": "5a9fe40c17ab55c5c3eac7917a69ad23ae79f847697cc315204cbdae542caa9c",
-    "version": "0.7"
-  },
-  "DateUtilities": {
-    "sha256": "39fdd1721b67956a8235a3c920b98f5efe34683cc8715888e72222509d55e28c",
-    "version": "0.1"
-  },
-  "DeveloperTools": {
-    "sha256": "a486d0d41c10a55138058dd07b3c29f6521dadf042b9c0dae993f3a925f53b6a",
-    "version": "0.1"
-  },
-  "DosTools": {
-    "sha256": "8fdacf98675e22c6bcd9ed16acba4843241b137f6a31cf9b86b6ffa5041277b6",
-    "version": "0.1"
-  },
-  "FileFinder": {
-    "sha256": "8c0b9babff663bfe64b4fad3fd09a00d13ff73c3dd05c58ff8a5f2b24e955a08",
-    "version": "0.10"
-  },
-  "Memory": {
-    "sha256": "ddd38d5f946df13d01736ec306152e2101ba1dbdaa3f6a3de06d9708e63dd1cc",
-    "version": "0.1"
-  },
-  "MusicControls": {
-    "sha256": "81007f7aca20a3cec3b2ae777ec99b2f56f1eece219bac7e6eb2b842c1d25098",
-    "version": "0.1"
-  },
-  "MusicLibrary": {
-    "sha256": "c02c65eaeac6a1613ad19e82fcbc3c2464d4d420f4084d285d4884d6316206c7",
-    "version": "0.10"
-  },
-  "SystemCommands": {
-    "sha256": "cb4b9b18845ee1db2a83d0048f971a70dc37fb37e6f01543fd1f51b21fcad3d7",
-    "version": "0.1"
-  },
-  "TaskManager": {
-    "sha256": "1c0dc7d055844e4c1b633feead850b4df48ca17ac5fe9bba12a5d39d4609acf7",
-    "version": "0.1"
-  },
-  "WHDLoad": {
-    "sha256": "0801df3fb3b8479be33644a50b45fbad4063fcd9a4d56fc9c6d5efd65df506a6",
+    "sha256": "d0e9c2d05aa52bbb62b5e18429dd7118ec0e0d218dc28a5e51208caaa1cd00c5",
     "version": "0.9"
   },
+  "DateUtilities": {
+    "sha256": "776e204058eabe12ecabbb880ef0faf6424511a7c9710b9f56fa5712d67aa486",
+    "version": "0.2"
+  },
+  "DeveloperTools": {
+    "sha256": "b6a222c47b660cb83e51c863886afbf9b8712f28c28bbf91f51cfdeca7ab6c81",
+    "version": "0.2"
+  },
+  "DosTools": {
+    "sha256": "e1bff27ce8def79fa9291e732419efb0bf620d0ac85d74a53a93d177244363ce",
+    "version": "0.2"
+  },
+  "FileFinder": {
+    "sha256": "15108e171240120b738f3e6411e96fc3523051dea2895088273c6355739c3682",
+    "version": "0.12"
+  },
+  "Memory": {
+    "sha256": "ce5828db738a8a4fee2e61cc367e8b335fb9afa63c79d9068c22058bcac7169a",
+    "version": "0.2"
+  },
+  "MusicControls": {
+    "sha256": "f455d360be68a7704bc1b78b1f5250a76488993692bcc31cf58c25093d897f03",
+    "version": "0.2"
+  },
+  "MusicLibrary": {
+    "sha256": "6b2ec78c9369c78c7aa97cd36ede8f2a6e4ce6eb6d6281e35f2e6fea64d837ac",
+    "version": "0.12"
+  },
+  "SystemCommands": {
+    "sha256": "6edd955d249e9ff7c24f0ce8c51b6271bf78297bc09b755fd177ee87af192292",
+    "version": "0.2"
+  },
+  "TaskManager": {
+    "sha256": "d51cff3ee167301ee1ce18ccb35892fd43ededa2abccb4a8bcd087974ce3106d",
+    "version": "0.2"
+  },
+  "WHDLoad": {
+    "sha256": "72be444a62220e78560af8438a2f84a244bce69bf3a8ca0c5f24c0b4419ef798",
+    "version": "0.11"
+  },
   "Wikipedia": {
-    "sha256": "62441815ed8ff06c09c1721fd9481a45c904d4b9d85e39b68f7e7d16494f7461",
-    "version": "0.5"
+    "sha256": "9f5f0f2b727d23c6ceb30c5557de1eff26ca494a2ec623a139d57447af67ac99",
+    "version": "0.7"
   },
   "WindowSwitcher": {
-    "sha256": "abada4a19322992bd66f64e6b7456961cde5cc9cc432baf716a36adae41d814d",
-    "version": "0.1"
+    "sha256": "edcfe25db501bd04ac5af0a719385f7ec13fdbbd85bd5b93644ab0bde4ca13eb",
+    "version": "0.2"
   }
 }

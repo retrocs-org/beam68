@@ -51,6 +51,20 @@ int main(void)
 {
  char version[64];struct BeamVersionRequest malformed;
  {
+  struct BeamNoticeMessage *m;char oversized[514];memset(oversized,'x',513);oversized[513]=0;
+  assert(!beam_control_notify(0,0,"Title","Body"));clean();
+  assert(!beam_control_notify(1,0,oversized,"Body"));clean();
+  assert(!beam_control_notify(1,0,"Title",oversized));clean();
+  assert(beam_control_notify(17,1,"Download failed","Package"));
+  m=(struct BeamNoticeMessage *)GetMsg(&launcher);
+  assert(m && m->serial==17 && m->failed==1 && m->control.command==BEAM_CTL_NOTIFY);
+  assert(m->control.message.mn_Length==sizeof(*m) && !m->control.message.mn_ReplyPort);
+  assert(!strcmp(m->title,"Download failed") && !strcmp(m->body,"Package"));FreeVec(m);clean();
+  running=0;assert(!beam_control_notify(17,0,"Title","Body"));running=1;clean();
+  fail_alloc=1;assert(!beam_control_notify(17,0,"Title","Body"));fail_alloc=0;clean();
+ }
+
+ {
   struct BeamPluginHandoffMessage *m;
   assert(!beam_control_plugin_handoff(0));clean();
   assert(beam_control_plugin_handoff(42));

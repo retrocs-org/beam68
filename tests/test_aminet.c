@@ -8,6 +8,7 @@ static void row(FILE *f,int n,const char *package)
 {
     fprintf(f,"<tr class=\"lightrow pkg_row\"><td class=\"name_col\"><a href=\"/%s\">package%d</a></td><td><a href=\"/package/util/misc/pkg%d\">A &amp; B &#60;test&#62; &#27; %d</a></td></tr>\n",package,n,n,n);
 }
+static int cancel_verification(unsigned long done,unsigned long total){(void)done;(void)total;return 0;}
 int main(void)
 {
     unsigned long rate,remaining;
@@ -82,5 +83,41 @@ int main(void)
     assert(!beam_aminet_archive_header("util/misc/a.lha",(const unsigned char *)"xx-lh5-",6));
     assert(beam_aminet_archive_header("util/misc/a.tgz",(const unsigned char *)"\037\213\010",3));
     assert(!beam_aminet_archive_header("util/misc/a.run",(const unsigned char *)"xx-lh5-",7));
+    {
+        struct BeamAminetResponse response;struct BeamAminetPartial partial,loaded;
+        const char *good="HTTP/1.1 206 Partial Content\r\nContent-Length: 4\r\nContent-Range: bytes 3-6/7\r\nETag: \"one\"\r\n\r\n";
+        const char *part="build/test-aminet-resume.part";
+        char changed[512];FILE *file;
+        assert(beam_aminet_response_header(good,100,3,7,"\"one\"",&response));
+        assert(response.status==206 && response.total==7 && response.length==4);
+        assert(!beam_aminet_response_header(good,100,0,7,"\"one\"",&response));
+        assert(!beam_aminet_response_header(good,100,2,7,"\"one\"",&response));
+        assert(!beam_aminet_response_header(good,100,3,8,"\"one\"",&response));
+        assert(!beam_aminet_response_header(good,100,3,7,"\"two\"",&response));
+        assert(!beam_aminet_response_header(good,100,3,7,"W/\"one\"",&response));
+        assert(!beam_aminet_response_header("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */7\r\n\r\n",100,3,7,"\"one\"",&response));
+        assert(beam_aminet_response_header("HTTP/1.0 200 OK\r\nContent-Length: 7\r\nETag: \"two\"\r\n\r\n",100,3,7,"\"one\"",&response) && response.status==200);
+        assert(beam_aminet_http_header("HTTP/1.0 200 OK\r\nContent-Length: 7\r\nETag: W/\"one\"\r\n\r\n",100,&length));
+        strcpy(changed,good);strstr(changed,"3-6/7")[0]='2';assert(!beam_aminet_response_header(changed,100,3,7,"\"one\"",&response));
+        assert(!beam_aminet_response_header("HTTP/1.1 206 Partial Content\r\nContent-Length: 4\r\nContent-Range: bytes 3-6/7\r\nETag: \"one\"\r\nETag: \"one\"\r\n\r\n",100,3,7,"\"one\"",&response));
+        assert(!beam_aminet_response_header("HTTP/1.1 206 Partial Content\r\nContent-Length: 4\r\nContent-Range: bytes 3-6/7\r\nContent-Encoding: gzip\r\nETag: \"one\"\r\n\r\n",100,3,7,"\"one\"",&response));
+        file=fopen(part,"wb");assert(file);assert(fwrite("xx-",1,3,file)==3);assert(!fclose(file));
+        partial.offset=3;partial.total=7;strcpy(partial.etag,"\"one\"");partial.hash=beam_aminet_partial_hash(2166136261UL,(const unsigned char *)"xx-",3);
+        assert(beam_aminet_partial_save("/util/wb/a.lha",part,&partial));
+        assert(beam_aminet_partial_load("/util/wb/a.lha",part,&loaded) && loaded.offset==3 && loaded.total==7 && loaded.hash==partial.hash);
+        {char remote[401];assert(beam_aminet_partial_info(part,remote,sizeof(remote),&loaded) && !strcmp(remote,"/util/wb/a.lha"));
+         assert(beam_aminet_partial_load_progress(remote,part,&loaded,cancel_verification)==-1);
+         assert(beam_aminet_partial_load(remote,part,&loaded));}
+        assert(!beam_aminet_partial_load("/util/wb/b.lha",part,&loaded));
+        file=fopen(part,"ab");assert(file);fputc('a',file);fclose(file);
+        assert(!beam_aminet_partial_load("/util/wb/a.lha",part,&loaded));
+        file=fopen(part,"wb");assert(file);fputs("bad",file);fclose(file);
+        assert(!beam_aminet_partial_load("/util/wb/a.lha",part,&loaded));
+        partial.offset=7;assert(!beam_aminet_partial_save("/util/wb/a.lha",part,&partial));partial.offset=3;
+        strcpy(partial.etag,"W/\"one\"");assert(!beam_aminet_partial_save("/util/wb/a.lha",part,&partial));
+        strcpy(partial.etag,"\"one\"\r\nInjected: x");assert(!beam_aminet_partial_save("/util/wb/a.lha",part,&partial));
+        beam_aminet_partial_forget(part);remove(part);
+        assert(!beam_aminet_partial_load("/util/wb/a.lha",part,&loaded));
+    }
     puts("Aminet paths, URL encoding, bounded HTML/readme parsing, paging and HTTP headers: PASS");return 0;
 }

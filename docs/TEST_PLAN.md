@@ -4,6 +4,11 @@ Use an isolated AmigaOS test installation and independent copies of settings.
 Record the tested build, OS version, screen mode and available memory.
 See BUILD_STATUS.md for completed checks and outstanding coverage.
 
+For unattended real-package installation, upgrade and both uninstall paths, use
+[INSTALLER_AUTOMATION.md](INSTALLER_AUTOMATION.md). Run it only through its
+disposable-profile host wrapper. It records package hashes and native results
+and removes its private guest afterward.
+
 ## Current 0.2 regression checks
 
 Wikipedia searches/summaries and Music Library searches should run on explicit
@@ -217,7 +222,7 @@ Native compilation and target-system verification remain required.
    two-column path/keywords alias format remains readable.
 
 
-## Timeout and scan diagnostics (still 0.1; native verification pending)
+## Timeout and scan diagnostics (historical 0.1 checklist)
 
 1. On a licensed AmigaOS 3.2 environment, open the Plugins Preferences page,
    set `PLUGIN_TIMEOUT=5`, press Use,
@@ -248,7 +253,7 @@ Native compilation and target-system verification remain required.
 5. Run Preferences without Workbench or without available AppWindow registration. Verify ASL Browse, manual Add/Remove and Use/Save still operate without drag-and-drop.
 6. Run `make native-syntax` with an AmigaOS 3.2-compatible 68k compiler/NDK and resolve API signature errors before doing target-system checks. **Not run in this host environment.**
 
-## Native reliability regression checks (version remains 0.1)
+## Native reliability regression checks (historical 0.1 checklist)
 
 1. Set MAX_ITEMS low and index a directory containing more candidates
    than the cap. Confirm the `INDEX` report says `capped=1`, and
@@ -734,9 +739,9 @@ checks of focus, Return, Tab, Escape, Cancel and invalid-value feedback.
 Build with `BEAM68_CC=/path/to/m68k-amigaos-gcc python3 scripts/build-installer-qa.py`.
 Open Beam68 Installer QA in the resulting `outputs/testing/Beam68-Installer-QA`
 drawer. Install once with Novice, then repeat to verify update preservation.
-Average and Expert retain plugin/startup choices; destination selection is
+Intermediate and Expert retain startup choices; all plugins are installed, and destination selection is
 restricted to the QA tree. Novice uninstall removes test programs automatically and retains saved settings;
-Average and Expert keep the removal and settings choices.
+Intermediate and Expert keep the removal and settings choices.
 The report is `RAM:Beam68InstallerQA/report.txt`; the Installer transcript is
 `RAM:Beam68InstallerQA/installer.log`.
 
@@ -911,7 +916,8 @@ there is no unsafe forced termination or deadline-based slot reuse.
 ## Large synthetic index benchmarks
 
 Build Beam68PerformanceQA and Beam68LargeIndexQA with scripts/build-native-qa.sh.
-The performance program accepts only 2000, 10000 or 50000 (default 2000).
+The performance program accepts 2000, 10000 or 50000 (default 2000),
+or lowend for the typing-during-scan fixture.
 The guarded runner invokes all three sequentially, checking each return code.
 Use a disposable Workbench guest with 64 MiB of RAM for the complete stress run.
 This test overrides MAX_ITEMS only inside its process; the released setting
@@ -946,3 +952,8 @@ actual LHA there, run check-path-case.py --runtime-only on its Beam68 drawer,
 and copy source plus runtime inputs onto the volume. Run the source checker,
 Installer and website tests, and a forced strict native build from that copy.
 Record the archive checksum and outcomes; unmount the disposable volume afterward.
+
+Current development gates: [focused native automation](NATIVE_AUTOMATION.md)
+and [packaged Installer automation](INSTALLER_AUTOMATION.md), including the
+extended matrix for candidates with destination preflight. Keep dated evidence
+separate from historical validation and never overwrite published test inputs.

@@ -15,6 +15,7 @@
 #include <string.h>
 #include "beam68plugin.h"
 #include "plugin_common.h"
+#include "plugin_locale.h"
 #include "aminet.h"
 #include "aminet_http.h"
 #include "control.h"
@@ -37,11 +38,12 @@ static struct BeamAminetResults results;
 static struct BeamAminetDetails details;
 static unsigned long last_progress,progress_bytes,progress_total,last_progress_tick,last_progress_total;
 static char progress_name[108];
-static unsigned long transfer_start,transfer_rate,transfer_remaining;
-static int cancelled;
+static unsigned long transfer_start,transfer_rate,transfer_remaining,transfer_base;
+static int cancelled,checking_partial;
 static void query_row(const char *label,const char *verb,const char *argument)
 {
-    sprintf(value,"aminet:%s%s%s",verb,*argument?" ":"",argument);
+    if(strlen(verb)+strlen(argument)+8>120){beam68_row(BEAM68_ROW_TEXT,"Command is too long.","");return;}
+    snprintf(value,sizeof(value),"aminet:%.20s%s%.200s",verb,*argument?" ":"",argument);
     beam68_row(BEAM68_ROW_QUERY,label,value);
 }
 static void draw_progress(void)
@@ -78,7 +80,8 @@ static void draw_progress(void)
         SetAPen(rp,fill);RectFill(rp,x+2+position,y+2,x+14+position,y+15);
     }
     SetAPen(rp,foreground);Move(rp,x,y+height+25);
-    if(!transfer_rate)strcpy(label,"Measuring transfer speed...");
+    if(checking_partial)strcpy(label,plugin_str(PLMSG_AMINET_CHECKING));
+    else if(!transfer_rate)strcpy(label,"Measuring transfer speed...");
     else if(transfer_remaining==~0UL)sprintf(label,"%lu bytes/s | time remaining unknown",transfer_rate);
     else sprintf(label,"%lu bytes/s | about %lu:%02lu remaining",transfer_rate,transfer_remaining/60UL,transfer_remaining%60UL);
     Text(rp,(STRPTR)label,strlen(label));
@@ -97,18 +100,23 @@ static int progress(unsigned long bytes,unsigned long total)
     if(bytes/4096UL!=last_progress)repaint=1;
     if(total && (bytes==total || bytes==0))repaint=1;
     DateStamp(&stamp);now=(unsigned long)stamp.ds_Days*4320000UL+(unsigned long)stamp.ds_Minute*3000UL+(unsigned long)stamp.ds_Tick;
-    if(last_progress==~0UL)transfer_start=now;
-    beam_aminet_transfer_stats(bytes,total,now-transfer_start,&transfer_rate,&transfer_remaining);
+    if(last_progress==~0UL || bytes<transfer_base){transfer_start=now;transfer_base=bytes;}
+    beam_aminet_transfer_stats(bytes-transfer_base,total>transfer_base?total-transfer_base:0,now-transfer_start,&transfer_rate,&transfer_remaining);
     if(now-last_progress_tick>=25UL)repaint=1;
     if(repaint && (last_progress==~0UL || now-last_progress_tick>=5UL || total!=last_progress_total || (total && bytes==total))) {
         int percent=beam_aminet_percent(bytes,total);
-        if(percent>=0)sprintf(text,"Aminet download - %d%%",percent);
+        if(checking_partial)sprintf(text,plugin_str(PLMSG_AMINET_CHECK_TITLE),percent<0?0:percent);
+        else if(percent>=0)sprintf(text,"Aminet download - %d%%",percent);
         else strcpy(text,bytes?"Aminet download - size unknown":"Aminet download - connecting");
         last_progress=bytes/4096UL;last_progress_tick=now;last_progress_total=total;
         SetWindowTitles(progress_window,(STRPTR)text,(STRPTR)~0UL);draw_progress();
     }
     return !cancelled;
 }
+static int verify_progress(unsigned long bytes,unsigned long total)
+{checking_partial=1;return progress(bytes,total);}
+static int transfer_progress(unsigned long bytes,unsigned long total)
+{if(checking_partial){checking_partial=0;last_progress=~0UL;}return progress(bytes,total);}
 static int reserve_drawer(const char *parent,char *out,unsigned int cap)
 {
     int i;BPTR lock;char name[24];
@@ -299,10 +307,61 @@ static void download_complete(const char *package,const char *target,const char 
         if(!ok){struct EasyStruct error={sizeof(struct EasyStruct),0,"Aminet Browser",(STRPTR)error_text,"Close"};aminet_ask(progress_window,&error,NULL);}
     }
 }
-static int download(int argc,char **argv,const char *package,int install)
+/* Only fixed private slot names are considered; records bind host, remote
+ * path, byte count and checksum before a partial is offered to the user. */
+static int partial_slots(const char *parent,unsigned char *slots)
+{
+    BPTR lock;struct FileInfoBlock *fib;int entries=0,ok=1;
+    memset(slots,0,100);lock=Lock((STRPTR)parent,ACCESS_READ);
+    if(!lock)return IoErr()==ERROR_OBJECT_NOT_FOUND || IoErr()==ERROR_DIR_NOT_FOUND;
+    fib=AllocDosObject(DOS_FIB,NULL);
+    if(!fib || !Examine(lock,fib))ok=0;
+    if(ok)while(ExNext(lock,fib)){
+        const char *name=(char *)fib->fib_FileName;int slot;
+        if(++entries>4096){ok=0;break;}
+        if(fib->fib_DirEntryType!=ST_USERDIR || strlen(name)!=14 || !beam_ascii_prefix(name,"Beam68Aminet"))continue;
+        if(name[12]<'0' || name[12]>'9' || name[13]<'0' || name[13]>'9')continue;
+        slot=(name[12]-'0')*10+name[13]-'0';slots[slot]=1;
+    }
+    if(fib)FreeDosObject(DOS_FIB,fib);
+    UnLock(lock);return ok;
+}
+static int partial_paths(const char *parent,int slot,char *drawer,char *part)
+{
+    char name[24];if(slot<0 || slot>99)return 0;
+    sprintf(name,"Beam68Aminet%02d",slot);beam_plugin_copy(drawer,parent,240);
+    if(!AddPart(drawer,name,240))return 0;
+    beam_plugin_copy(part,drawer,240);return AddPart(part,"archive.part",240)!=0;
+}
+static int partial_slot(const char *parent,int slot,char *drawer,char *part)
+{unsigned char slots[100];return slot>=0 && slot<100 && partial_slots(parent,slots) && slots[slot] && partial_paths(parent,slot,drawer,part);}
+static int find_partial(const char *parent,const char *remote,char *drawer,char *part)
+{
+    int i;unsigned char slots[100];char stored[401];struct BeamAminetPartial state;
+    if(!partial_slots(parent,slots))return 0;
+    for(i=0;i<100;i++) {
+        if(!slots[i] || !partial_paths(parent,i,drawer,part))continue;
+        if(beam_aminet_partial_info(part,stored,sizeof(stored),&state) && !strcmp(stored,remote))return 1;
+    }
+    drawer[0]=part[0]=0;return 0;
+}
+static void discard_partial(const char *drawer,const char *part)
+{
+    if(part && *part){beam_aminet_partial_forget(part);DeleteFile((STRPTR)part);}
+    if(drawer && *drawer)DeleteFile((STRPTR)drawer);
+}
+static void notify_download(int argc,char **argv,const char *package,const char *detail,int failed)
+{
+    char body[513];unsigned long serial;
+    if(argc!=5 || !argv || !argv[4] || !(serial=strtoul(argv[4],NULL,10)))return;
+    snprintf(body,sizeof(body),"%.96s\n%.300s",package,detail?detail:"");
+    beam_control_notify(serial,failed,plugin_str(failed?PLMSG_DOWNLOAD_NOTIFY_ERROR:PLMSG_DOWNLOAD_NOTIFY_OK),body);
+}
+static int download_selected(int argc,char **argv,const char *package,int install,int preferred)
 {
     struct MsgPort *guard=NULL;struct EasyStruct es;ULONG args[1];BPTR lock;
-    char directory[240],drawer[240],target[240],part[240];int delivered=0,ok=0,added=0;
+    char directory[240],drawer[240]="",target[240],part[240]="";int delivered=0,ok=0,added=0,keep_partial=0,started=0;
+    struct BeamAminetPartial partial;
     const char *filename=strrchr(package,'/')+1;
     if(install && !archive_type(package))
         return beam_plugin_error(argc,argv,"Installation opens archives only (.lha, .lzh, .zip, .tgz or .gz).");
@@ -330,26 +389,45 @@ static int download(int argc,char **argv,const char *package,int install)
     if(!AddPart(target,filename,sizeof(target))) { strcpy(error_text,"Download path is too long.");goto cleanup; }
     lock=Lock((STRPTR)target,ACCESS_READ);
     if(lock) { UnLock(lock);strcpy(error_text,"File already exists; rename it or select another download drawer.");goto cleanup; }
+    sprintf(path,"/%s",package);
+    if(preferred>=0){
+        char stored[401];
+        if(!partial_slot(directory,preferred,drawer,part) || !beam_aminet_partial_info(part,stored,sizeof(stored),&partial) || strcmp(path,stored)){
+            strcpy(error_text,"The selected partial changed; refresh its list.");goto cleanup;
+        }
+    }
+    if(preferred>=0 || find_partial(directory,path,drawer,part)) {
+        int answer;
+        es.es_TextFormat=(STRPTR)"A retained partial download of %s is available.\nResume it, restart from the beginning, or cancel?";
+        es.es_GadgetFormat=(STRPTR)"Resume|Restart|Cancel";
+        answer=(int)aminet_ask(NULL,&es,args);
+        if(!answer){keep_partial=1;beam_plugin_text(argc,argv,"Partial download retained. Run the same download to resume later.");delivered=1;goto cleanup;}
+        if(answer==2){discard_partial(drawer,part);drawer[0]=part[0]=0;}
+        else keep_partial=1;
+    }
+    if(!drawer[0]) {
+        if(!reserve_drawer(directory,drawer,sizeof(drawer))) { strcpy(error_text,"Cannot reserve a download staging drawer.");goto cleanup; }
+        strcpy(part,drawer);if(!AddPart(part,"archive.part",sizeof(part))){strcpy(error_text,"Staging path is too long.");goto cleanup;}
+    }
 retry_transfer:
-    if(!reserve_drawer(directory,drawer,sizeof(drawer))) { strcpy(error_text,"Cannot reserve a download staging drawer.");goto cleanup; }
-    strcpy(part,drawer);AddPart(part,"archive.part",sizeof(part));
     if(!progress_window)progress_window=OpenWindowTags(NULL,WA_Title,(ULONG)"Aminet download - close to cancel",
         WA_Width,440,WA_Height,150,WA_DragBar,TRUE,WA_CloseGadget,TRUE,WA_Activate,TRUE,
         WA_IDCMP,IDCMP_CLOSEWINDOW|IDCMP_REFRESHWINDOW,TAG_DONE);
-    if(!progress_window) { strcpy(error_text,"Cannot open the download window.");DeleteFile((STRPTR)drawer);goto cleanup; }
+    if(!progress_window) { strcpy(error_text,"Cannot open the download window.");goto cleanup; }
     /* The visible, individually cancellable transfer owns its lifecycle after
      * this acknowledgement. A separate public-port guard bounds it to one. */
 #ifndef BEAM_AMINET_QA
     if(!delivered && beam_plugin_text(argc,argv,"Aminet download started. Close its window to cancel.")!=0) {
-        strcpy(error_text,"Cannot acknowledge the download request.");DeleteFile((STRPTR)drawer);goto cleanup;
+        strcpy(error_text,"Cannot acknowledge the download request.");goto cleanup;
     }
 #endif
-    delivered=1;cancelled=0;last_progress=~0UL;progress_bytes=progress_total=transfer_rate=0;transfer_remaining=~0UL;
+    delivered=1;started=1;cancelled=0;checking_partial=0;last_progress=~0UL;progress_bytes=progress_total=transfer_rate=0;transfer_remaining=~0UL;
     beam_plugin_copy(progress_name,filename,sizeof(progress_name));draw_progress();
     /* Transfer owns its window now; leave a newer launcher query alone. */
     if(argc==5)beam_control_plugin_handoff(strtoul(argv[4],NULL,10));
     sprintf(path,"/%s",package);
-    ok=beam_aminet_fetch(path,part,67108864UL,300,1,progress,error_text,sizeof(error_text));
+    keep_partial=0;
+    ok=beam_aminet_fetch_resume_checked(path,part,67108864UL,300,transfer_progress,verify_progress,error_text,sizeof(error_text));
     if(ok && install) {
         unsigned char signature[8];size_t size=0;FILE *archive=fopen(part,"rb");
         if(archive) { size=fread(signature,1,sizeof(signature),archive);fclose(archive); }
@@ -358,19 +436,30 @@ retry_transfer:
         }
     }
     if(ok && !Rename((STRPTR)part,(STRPTR)target)) { strcpy(error_text,"Cannot commit download; existing files are preserved.");ok=0; }
-    DeleteFile((STRPTR)part);DeleteFile((STRPTR)drawer);
     if(ok){
+        notify_download(argc,argv,package,target,0);
         if(install && !open_download_object(target)){
             struct EasyStruct warning={sizeof(struct EasyStruct),0,"Archive downloaded",(STRPTR)error_text,"Close"};aminet_ask(progress_window,&warning,NULL);
         }
         download_complete(package,target,directory);
+    }else if(!cancelled && beam_aminet_partial_load_progress(path,part,&partial,verify_progress)==1) {
+        int answer;
+        es.es_TextFormat=(STRPTR)"%s\nA checked partial download is available.\nResume now, keep it for later, or discard it?";
+        es.es_GadgetFormat=(STRPTR)"Resume|Keep partial|Discard";args[0]=(ULONG)error_text;
+        answer=(int)aminet_ask(progress_window,&es,args);
+        if(answer==1)goto retry_transfer;
+        if(answer==2)keep_partial=1;
     }else if(!cancelled){
+        beam_aminet_partial_forget(part);DeleteFile((STRPTR)part);
         es.es_TextFormat=(STRPTR)"%s\nPartial data removed; existing files preserved.\nRetry starts a new download.";
         es.es_GadgetFormat=(STRPTR)"Retry|Close";args[0]=(ULONG)error_text;
         if(aminet_ask(progress_window,&es,args)==1)goto retry_transfer;
     }
 
 cleanup:
+    if(started && !ok && !cancelled)notify_download(argc,argv,package,error_text,1);
+    if(cancelled && checking_partial)keep_partial=1; /* verification never changed the retained bytes */
+    if(!keep_partial)discard_partial(drawer,part);
     if(progress_window) { CloseWindow(progress_window);progress_window=NULL; }
     if(GfxBase){CloseLibrary((struct Library *)GfxBase);GfxBase=NULL;}
     if(IntuitionBase) { CloseLibrary((struct Library *)IntuitionBase);IntuitionBase=NULL; }
@@ -378,6 +467,55 @@ cleanup:
     if(!delivered) return beam_plugin_error(argc,argv,*error_text?error_text:"Cannot start the Aminet download.");
     return 0;
 }
+static int download(int argc,char **argv,const char *package,int install)
+{return download_selected(argc,argv,package,install,-1);}
+static int partials_command(int argc,char **argv,const char *verb,char *argument)
+{
+    char directory[240],drawer[240],part[240],remote[401],label[121],number[16];
+    struct BeamAminetPartial state;unsigned char slots[100];int slot,skip=0,seen=0,shown=0,more=0;
+    if(!download_directory(directory))return beam_plugin_error(argc,argv,"Set a valid download drawer first.");
+    if(beam_ascii_equal(verb,"partials")){
+        if(argument && *argument && (!parse_offset(&argument,&skip) || *argument || skip>99))return beam_plugin_error(argc,argv,"Invalid partial-list offset.");
+        if(!partial_slots(directory,slots))return beam_plugin_error(argc,argv,"Cannot inspect the download drawer (limit 4096 entries).");
+        beam68_rows_begin();
+        for(slot=0;slot<100;slot++)if(slots[slot] && partial_paths(directory,slot,drawer,part) && beam_aminet_partial_info(part,remote,sizeof(remote),&state)){
+            if(seen++<skip)continue;
+            if(shown==6){more=1;break;}
+            sprintf(number,"%02d",slot);snprintf(label,sizeof(label),"%.75s - %lu/%lu KB",(char *)FilePart(remote),state.offset/1024UL,state.total/1024UL);
+            query_row(label,"partial",number);++shown;
+        }
+        if(!shown)beam68_row(BEAM68_ROW_TEXT,plugin_str(PLMSG_AMINET_PARTIAL_EMPTY),"");
+        if(skip){sprintf(number,"%d",skip>=6?skip-6:0);query_row(plugin_str(PLMSG_AMINET_PARTIAL_PREVIOUS),"partials",number);}
+        if(more){sprintf(number,"%d",skip+shown);query_row(plugin_str(PLMSG_AMINET_PARTIAL_MORE),"partials",number);}
+        return beam68_rows_send(argc,argv,0);
+    }
+    if(!argument || strlen(argument)!=2 || argument[0]<'0' || argument[0]>'9' || argument[1]<'0' || argument[1]>'9')return beam_plugin_error(argc,argv,"Choose a partial from aminet:partials.");
+    slot=(argument[0]-'0')*10+argument[1]-'0';
+    if(!partial_slot(directory,slot,drawer,part) || !beam_aminet_partial_info(part,remote,sizeof(remote),&state))return beam_plugin_error(argc,argv,"This retained partial is unavailable; refresh the list.");
+    if(beam_ascii_equal(verb,"resume"))return download_selected(argc,argv,remote+1,0,slot);
+    if(beam_ascii_equal(verb,"discard")){
+        struct EasyStruct es={sizeof(struct EasyStruct),0,"Aminet retained download",NULL,NULL};
+        ULONG args[1];int answer,busy;struct BeamAminetPartial current;char check_remote[401];
+        Forbid();busy=FindPort((STRPTR)"BEAM68_AMINET_DOWNLOAD")!=NULL;Permit();
+        if(busy)return beam_plugin_error(argc,argv,"Close the active Aminet download before discarding a partial.");
+        IntuitionBase=(struct IntuitionBase *)OpenLibrary("intuition.library",37);if(!IntuitionBase)return 20;
+        es.es_TextFormat=(STRPTR)plugin_str(PLMSG_AMINET_PARTIAL_PROMPT);es.es_GadgetFormat=(STRPTR)plugin_str(PLMSG_AMINET_PARTIAL_BUTTONS);
+        args[0]=(ULONG)part;answer=(int)aminet_ask(NULL,&es,args);CloseLibrary((struct Library *)IntuitionBase);IntuitionBase=NULL;
+        if(!answer)return beam_plugin_text(argc,argv,"Partial download kept.");
+        Forbid();busy=FindPort((STRPTR)"BEAM68_AMINET_DOWNLOAD")!=NULL;Permit();
+        if(busy || !partial_slot(directory,slot,drawer,part) || !beam_aminet_partial_info(part,check_remote,sizeof(check_remote),&current) ||
+           strcmp(remote,check_remote) || current.offset!=state.offset || current.hash!=state.hash || current.total!=state.total || strcmp(current.etag,state.etag))return beam_plugin_error(argc,argv,"Partial changed; refresh the list before discarding.");
+        if(!DeleteFile((STRPTR)part))return beam_plugin_error(argc,argv,"Cannot remove the partial file; nothing else was removed.");
+        beam_aminet_partial_forget(part);DeleteFile((STRPTR)drawer);
+        return beam_plugin_text(argc,argv,"Partial download discarded.");
+    }
+    beam68_rows_begin();beam68_row(BEAM68_ROW_TEXT,remote+1,"");beam68_row(BEAM68_ROW_TEXT,part,"");
+    snprintf(label,sizeof(label),plugin_str(PLMSG_AMINET_PARTIAL_BYTES),state.offset,state.total);beam68_row(BEAM68_ROW_TEXT,label,"");
+    query_row(plugin_str(PLMSG_AMINET_PARTIAL_RESUME),"resume",argument);
+    query_row(plugin_str(PLMSG_AMINET_PARTIAL_DISCARD),"discard",argument);query_row(plugin_str(PLMSG_AMINET_PARTIAL_ALL),"partials","");
+    return beam68_rows_send(argc,argv,0);
+}
+
 static int run(int argc,char **argv)
 {
     char *s,*argument,*separator;int offset=0;
@@ -385,13 +523,14 @@ static int run(int argc,char **argv)
     s=beam_plugin_trim(input);
     if(!*s || beam_ascii_equal(s,"help")) {
         beam68_rows_begin();query_row("Search example: tracker","search","tracker");
-        beam68_row(BEAM68_ROW_TEXT,"Type aminet:search followed by 2-80 search characters.","");
+        query_row(plugin_str(PLMSG_AMINET_PARTIAL_RETAINED),"partials","");
         beam68_row(BEAM68_ROW_TEXT,"Select a package, then press Enter again for details.","");
         beam68_row(BEAM68_ROW_TEXT,"Downloads and installation preparation always ask first.","");
         return beam68_rows_send(argc,argv,0);
     }
     separator=argument=strchr(s,' ');
     if(argument) { *argument++=0;while(*argument==' ') argument++; }
+    if(beam_ascii_equal(s,"partials") || beam_ascii_equal(s,"partial") || beam_ascii_equal(s,"resume") || beam_ascii_equal(s,"discard"))return partials_command(argc,argv,s,argument);
     if(argument && (beam_ascii_equal(s,"page")||beam_ascii_equal(s,"read"))) {
         if(!parse_offset(&argument,&offset)) return beam_plugin_error(argc,argv,"Invalid page offset.");
         if(beam_ascii_equal(s,"page")) return search(argc,argv,argument,offset);

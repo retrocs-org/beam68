@@ -1,8 +1,8 @@
-# Beam68 0.6 Preferences
+# Beam68 0.7 Preferences
 
 Open Beam68Prefs from SYS:Prefs or press F5 in the launcher.
 
-## Six sections
+## Seven sections
 
 | Section | Controls |
 | --- | --- |
@@ -12,6 +12,7 @@ Open Beam68Prefs from SYS:Prefs or press F5 in the launcher.
 | Appearance | Themes, text and readability, window layout |
 | Favorites | Pin programs and organize groups such as `fav:games` |
 | Application shortcuts | Extra search keywords and custom named launch actions |
+| Notifications | Optional AmiNotis delivery, event coverage and service requirements |
 
 The sidebar abbreviates Application shortcuts to App shortcuts. Automatic
 application discovery is configured under Indexing; shortcuts customize individual
@@ -176,3 +177,87 @@ preserves the previous settings. Paths longer than the setting's 63-character
 limit are rejected visibly rather than silently shortened. Full command
 expressions remain text fields. Dependency details include the configured path
 or service name without running it or contacting remote services.
+
+## Finding settings and drawer rules
+
+Use Find settings in the sidebar or Ctrl+F. Words match setting names and
+keywords; plugin names are included. Open jumps to the relevant page and focuses
+the control, preserving pending main-window edits. Selecting a plugin this way
+does not enable it.
+
+In Indexing, select a directory and open Drawer rules. Depth can inherit, use a
+limit from 0 to 16, or be unlimited. An empty file-pattern override inherits the
+global patterns. Apply stages the rule; Cancel discards changes to that dialog.
+Main Use or Save commits the pending configuration. Rules follow the exact root
+path when directories are reordered. Shared scans and plugins using shared roots
+honour these rules; a plugin's explicitly separate root uses global rules.
+
+## Named searches and result details
+
+Ctrl+S or Save search in the launcher asks for a name for a local query. Saved
+searches appear in the Searches favorites group; opening one fills the query
+field and leaves the launcher open. Duplicate names and commands that could
+perform actions are rejected. Remove them through Favorites like other entries.
+
+Details in the result action menu opens a separate read-only window with full
+path, available file size/date, match reason and ranking context. Unavailable
+files can still show their remembered path. Up/Down scroll; Escape closes it.
+
+Aminet resumes only after an explicit choice and validation of the partial file,
+server range and strong ETag. Keep partial allows a later explicit retry from the
+same download drawer; changing the query or reopening Beam68 never resumes it
+silently. Closing the transfer window cancels and removes its partial data.
+
+## Editing a saved search
+
+Select a named search in Favorites, then Edit search. Change its name and local
+query and choose Apply. The group and row order are retained. Duplicate names
+and action queries are rejected. Cancel leaves the prior pending entry intact.
+Main Use/Save commits Favorites changes through the existing favorites workflow;
+closing the main window with Cancel discards unapplied edits.
+
+## Local text preview
+
+The action menu offers Text preview for `.txt`, `.readme`, `.guide` and README
+files. It reads at most 4 KB, strips Guide directives without executing them,
+and rejects binary control characters. The separate window scrolls with Up/Down
+and closes with Escape. It is omitted on screens at most 225 lines tall.
+Unavailable files report a read failure without opening a missing-volume prompt.
+
+## Retained Aminet transfers
+
+`aminet:partials` lists retained slots in the configured download drawer.
+Their byte counts come from bounded metadata; bytes are checked again before
+resuming. Open an entry to see its package and location. Resume uses that slot
+and asks before downloading; Discard asks first and preserves completed archives.
+Discard is refused while another Aminet download is active. A damaged or changed
+partial cannot be appended. Verification has progress and cancellation before a
+network connection is opened. Listing and inspecting partials uses local files.
+
+## Search responsiveness
+
+Indexed matching uses cancellable 32-item/20 ms slices. Only a completed ranking
+is published, so a partly checked candidate set cannot become an Enter target.
+Typing, hiding the window or changing the index invalidates unfinished work.
+The budget is checked between items; filesystem calls and an individual match
+are not forcibly interrupted. Scan timing is checked before each next entry.
+
+## Optional AmiNotis notifications
+
+Enable **AmiNotis notifications** in the Notifications section of Preferences
+(or set `AMINOTIS=YES`). Use applies it to the running launcher; Save also
+retains the choice for later sessions. It is off by default.
+
+With the independent AmiNotis protocol-v2 service already running, Beam68
+sends download completion/failure notifications and the results of explicit
+indexing requests (F2, scan:start, retrying a failed root, or REINDEX). An
+unreadable, truncated or full scan is reported as incomplete. Startup scans,
+automatic drawer refreshes and cancelled operations remain quiet. Indexing
+notifications describe the main index walk; separate plugin index jobs keep
+their own status. Aminet Browser must be enabled separately.
+
+Delivery is local and asynchronous. Beam68 neither starts nor bundles the
+AmiNotis service, makes no network request to notify, and does not wait for a
+popup. Missing/busy services, queue overflow and delivery timeouts can drop
+notifications; there is no replay. AmiNotis controls presentation, rules and
+Do Not Disturb. Events can include package names and local paths.

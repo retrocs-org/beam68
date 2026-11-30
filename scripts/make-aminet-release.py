@@ -1,44 +1,29 @@
 #!/usr/bin/env python3
-"""Build an Aminet-style release: dist/Beam68.lha (or .zip) + dist/Beam68.readme.
+"""Build verified Beam68.lha and Beam68.readme for Aminet, without uploading.
 
-    make-aminet-release.py [--author "Name <mail>"] [--uploader "..."]
-
-The archive holds one "Beam68" drawer with the runtime files (the same list
-scripts/build-install-amiga.sh stages) plus Install/Install.info, so users
-unpack it anywhere and double-click Install.  Aminet requires LHA: the
-archive is .lha when an `lha` command is available, otherwise .zip with a
-warning.  The readme follows the Aminet header format; its text comes from
-VERSION, CHANGELOG.md and README.md.
+Use the configured LHA writer when available, otherwise verified stored LHA.
+The readme follows the official upload and metadata rules. Repository releases
+use scripts/release.py to bind source, checksums, assets and publication receipts.
 """
 import argparse
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import textwrap
-import zipfile
 from pathlib import Path
+from release_support import (ReleaseError, validate_aminet_pair, validate_aminet_replaces,
+                             runtime_files as release_runtime_files, lha_write, verify_lha)
 
 ROOT = Path(__file__).resolve().parent.parent
+SHORT_DESCRIPTION = "Keyboard application launcher"
 VERSION = (ROOT / "VERSION").read_text(encoding="ascii").strip()
 DIST = ROOT / "dist"
 
 
-def runtime_files():
-    script = (ROOT / "scripts/build-install-amiga.sh").read_text()
-    files = []
-    for var in ("runtime_executables", "runtime_data"):
-        block = re.search(var + r'="\n(.*?)"', script, re.S).group(1)
-        files += [line.strip() for line in block.splitlines() if line.strip()]
-    for extra in ("README.md", "LICENSE", "CHANGELOG.md"):
-        if extra not in files:
-            files.append(extra)
-    return files
-
-
-def readme(author, uploader, archive_name):
+def readme(author, uploader, archive_name, replaces=()):
+    validate_aminet_replaces(replaces)
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     section = re.search(r"^## " + re.escape(VERSION) + r"(?:[^\n]*)\n(.*?)(?=^## |\Z)",
                         changelog, re.M | re.S)
@@ -64,7 +49,7 @@ def readme(author, uploader, archive_name):
             flush()
     flush()
     header = [
-        "Short:        Keyboard application launcher for OS 3.x",
+        "Short:        " + SHORT_DESCRIPTION,
         "Author:       %s" % author,
         "Uploader:     %s" % uploader,
         "Type:         util/wb",
@@ -75,6 +60,8 @@ def readme(author, uploader, archive_name):
         "URL:          https://beam68.retrocs.org/",
         "",
     ]
+    if replaces:
+        header.insert(-1,"Replaces:     " + "; ".join(replaces))
     body = """Beam68 is a keyboard-driven application launcher for classic AmigaOS,
 with a global hotkey and a separate native Preferences application.
 
@@ -109,45 +96,38 @@ VERSION CHANGELOG
     # Plain ASCII is safe in classic viewers; never emit replacement characters.
     for old, new in (("\u2014", "-"), ("\u2013", "-"), ("\u2019", "'"), ("\u201c", '"'), ("\u201d", '"')):
         text = text.replace(old, new)
-    return text.encode("ascii", "strict")
+    data = text.encode("ascii", "strict")
+    validate_aminet_pair(archive_name,archive_name[:-4]+".readme",data,VERSION)
+    return data
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--author", default=os.environ.get("BEAM68_AUTHOR", "Beam68 contributors"))
     parser.add_argument("--uploader", default=os.environ.get("BEAM68_UPLOADER", ""))
+    parser.add_argument("--replaces",action="append",default=[],help="Reviewed exact category/subcategory/filename of an older differently named package")
     args = parser.parse_args(argv)
     if not re.fullmatch(r'[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+', args.uploader) or any(c in args.author for c in ('\r','\n')):
         print("error: supply a valid --uploader contact (or BEAM68_UPLOADER) and a single-line author", file=sys.stderr)
         return 1
-    missing = [f for f in runtime_files() if not (ROOT / f).is_file()]
-    if missing:
-        print("error: missing (build first?): " + ", ".join(missing), file=sys.stderr)
-        return 1
-    DIST.mkdir(exist_ok=True)
-    tool = shutil.which("lha")
-    stage = Path(tempfile.mkdtemp())
     try:
-        for rel in runtime_files():
-            target = stage / "Beam68" / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / rel, target)
-        if tool:
-            archive = DIST / "Beam68.lha"
-            if archive.exists():
-                archive.unlink()
-            subprocess.run([tool, "a", str(archive)] + [str(p.relative_to(stage)) for p in
-                           sorted((stage / "Beam68").rglob("*")) if p.is_file()],
-                           cwd=stage, check=True, stdout=subprocess.DEVNULL)
-        else:
-            archive = DIST / "Beam68.zip"
-            print("warning: no `lha` tool; wrote ZIP (Aminet requires LHA)", file=sys.stderr)
-            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as out:
-                for path in sorted((stage / "Beam68").rglob("*")):
-                    out.write(path, path.relative_to(stage).as_posix())
-    finally:
-        shutil.rmtree(stage)
-    (DIST / "Beam68.readme").write_bytes(readme(args.author, args.uploader, archive.name))
+        names=release_runtime_files(ROOT)
+        data=readme(args.author,args.uploader,'Beam68.lha',args.replaces)
+        if DIST.is_symlink() or (DIST.exists() and not DIST.is_dir()):
+            raise ReleaseError("Refusing linked or non-directory Aminet output")
+        DIST.mkdir(exist_ok=True)
+        tool=os.environ.get('LHA') or shutil.which('lha')
+        entries={'Beam68/'+name:(ROOT/name).read_bytes() for name in names}
+        with tempfile.TemporaryDirectory(dir=DIST) as temp:
+            temporary=Path(temp)/'Beam68.lha'
+            lha_write(temporary,entries,tool)
+            verify_lha(temporary,entries,tool)
+            readme_file=Path(temp)/'Beam68.readme';readme_file.write_bytes(data)
+            archive=DIST/'Beam68.lha'
+            os.replace(temporary,archive);os.replace(readme_file,DIST/'Beam68.readme')
+    except (ReleaseError,ValueError,OSError) as error:
+        print('error: '+str(error),file=sys.stderr);return 1
+
     print(archive)
     print(DIST / "Beam68.readme")
     return 0

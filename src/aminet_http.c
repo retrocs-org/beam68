@@ -10,7 +10,7 @@
 #include "aminet.h"
 #include "aminet_http.h"
 struct Library *SocketBase;
-static char header[8192],buffer[4096],request[640];
+static char header[8192],buffer[4096],request[1024];
 static unsigned long ticks(void)
 {
     struct DateStamp d;DateStamp(&d);
@@ -30,33 +30,51 @@ static int ready(int fd,int writing,unsigned long start,unsigned long timeout,
 }
 static void set_error(char *out,unsigned int cap,const char *s)
 { if(cap) { strncpy(out,s,cap-1);out[cap-1]=0; } }
-int beam_aminet_fetch(const char *path,const char *destination,unsigned long limit,
+static int fetch(const char *path,const char *destination,unsigned long limit,
                       unsigned long seconds,int require_length,int (*progress)(unsigned long,unsigned long),
-                      char *error,unsigned int error_cap)
+                      char *error,unsigned int error_cap,int resumable,int (*verify)(unsigned long,unsigned long))
 {
     struct hostent *host;struct sockaddr_in address;BPTR file=0;
     int fd=-1,ok=0,header_done=0;LONG nonblock=1,rc,socket_error=0;
     socklen_t optlen=sizeof(socket_error);
     unsigned int used=0,sent=0,request_len;unsigned long done=0,start=ticks();long length=-1;
+    struct BeamAminetPartial partial;struct BeamAminetResponse response;
+    int append=0,discard=0,retainable=0;unsigned long expected=0;
+    memset(&partial,0,sizeof(partial));partial.hash=2166136261UL;
+    if(resumable) {
+        int checked=beam_aminet_partial_load_progress(path,destination,&partial,verify);
+        if(checked<0){set_error(error,error_cap,"Partial verification cancelled.");return 0;}
+        if(checked>0){done=partial.offset;expected=partial.total;}
+    }
     set_error(error,error_cap,"Aminet transfer failed, timed out or was cancelled.");
-    if(!path || path[0]!='/' || strlen(path)>400 || strchr(path,'\r') || strchr(path,'\n')) return 0;
+    if(!path || path[0]!='/' || strlen(path)>400 || !destination || limit>67108864UL || !seconds || seconds>3600) return 0;
+    {const unsigned char *p=(const unsigned char *)path;for(;*p;p++)if(*p<33 || *p>126)return 0;}
     SocketBase=OpenLibrary("bsdsocket.library",4);
     if(!SocketBase) { set_error(error,error_cap,"Start your TCP/IP stack (bsdsocket.library is required).");return 0; }
     /* Resolver latency is controlled by the installed TCP/IP stack. */
+    #ifdef BEAM_AMINET_HTTP_QA
+    {extern unsigned short beam_aminet_qa_port;if(!beam_aminet_qa_port)goto cleanup;}
+    host=gethostbyname((STRPTR)"127.0.0.1");
+#else
     host=gethostbyname((STRPTR)"m68k.aminet.net");
+#endif
     if(!host || host->h_addrtype!=AF_INET || host->h_length!=4 || !host->h_addr_list[0]) {
         set_error(error,error_cap,"Cannot resolve m68k.aminet.net.");goto cleanup;
     }
-    if(progress && !progress(0,0)) goto cleanup;
+    if(progress && !progress(done,expected)) goto cleanup;
     fd=(int)socket(AF_INET,SOCK_STREAM,0);
     if(fd<0 || IoctlSocket(fd,FIONBIO,(char *)&nonblock)<0) goto cleanup;
     memset(&address,0,sizeof(address));address.sin_family=AF_INET;address.sin_port=htons(80);
+#ifdef BEAM_AMINET_HTTP_QA
+    {extern unsigned short beam_aminet_qa_port;address.sin_port=htons(beam_aminet_qa_port);}
+#endif
     memcpy(&address.sin_addr,host->h_addr_list[0],4);
     rc=connect(fd,(struct sockaddr *)&address,sizeof(address));
     if(rc<0 && Errno()!=EINPROGRESS && Errno()!=EWOULDBLOCK) goto cleanup;
     if(!ready(fd,1,start,seconds*50UL,progress,done,length>=0?(unsigned long)length:0UL) ||
        getsockopt(fd,SOL_SOCKET,SO_ERROR,&socket_error,&optlen)<0 || socket_error) goto cleanup;
-    sprintf(request,"GET %s HTTP/1.0\r\nHost: m68k.aminet.net\r\nUser-Agent: Beam68-AminetBrowser/0.2\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",path);
+    if(done)snprintf(request,sizeof(request),"GET %s HTTP/1.1\r\nHost: m68k.aminet.net\r\nUser-Agent: Beam68-AminetBrowser\r\nAccept-Encoding: identity\r\nRange: bytes=%lu-\r\nIf-Range: %s\r\nConnection: close\r\n\r\n",path,done,partial.etag);
+    else snprintf(request,sizeof(request),"GET %s HTTP/1.0\r\nHost: m68k.aminet.net\r\nUser-Agent: Beam68-AminetBrowser\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",path);
     request_len=(unsigned int)strlen(request);
     while(sent<request_len) {
         if(!ready(fd,1,start,seconds*50UL,progress,done,length>=0?(unsigned long)length:0UL)) goto cleanup;
@@ -65,8 +83,6 @@ int beam_aminet_fetch(const char *path,const char *destination,unsigned long lim
         if(rc<=0) goto cleanup;
         sent+=(unsigned int)rc;
     }
-    file=Open((STRPTR)destination,MODE_NEWFILE);
-    if(!file) { set_error(error,error_cap,"Cannot create the download file.");goto cleanup; }
     for(;;) {
         unsigned int i=0;
         if(!ready(fd,0,start,seconds*50UL,progress,done,length>=0?(unsigned long)length:0UL)) goto cleanup;
@@ -80,12 +96,25 @@ int beam_aminet_fetch(const char *path,const char *destination,unsigned long lim
                 if(!buffer[i]) { set_error(error,error_cap,"Invalid NUL in Aminet HTTP header.");goto cleanup; }
                 header[used++]=buffer[i++];header[used]=0;
                 if(used>=4 && !memcmp(header+used-4,"\r\n\r\n",4)) {
-                    if(!beam_aminet_http_header(header,limit,&length)) {
+                    if(!beam_aminet_response_header(header,limit,partial.offset,partial.total,partial.etag,&response)) {
+                        discard=resumable;
                         set_error(error,error_cap,"Aminet returned an unsupported HTTP response (or the package is missing).");goto cleanup;
                     }
+                    length=response.length;
                     if(require_length && length<0) {
                         set_error(error,error_cap,"Aminet did not provide an archive size; download was not committed.");goto cleanup;
                     }
+                    append=response.status==206;
+                    if(!append){done=0;partial.hash=2166136261UL;partial.offset=0;beam_aminet_partial_forget(destination);}
+                    expected=response.total;partial.total=expected;
+                    strcpy(partial.etag,response.etag);
+                    file=Open((STRPTR)destination,append?MODE_READWRITE:MODE_NEWFILE);
+                    if(!file){set_error(error,error_cap,"Cannot open the private download file.");goto cleanup;}
+                    if(append && (Seek(file,0,OFFSET_END)==-1 || Seek(file,0,OFFSET_CURRENT)!=(LONG)done)) {
+                        discard=1;set_error(error,error_cap,"Partial file changed; restart the download.");goto cleanup;
+                    }
+                    retainable=resumable && expected && beam_aminet_strong_etag(partial.etag);
+                    length=expected?(long)expected:-1;
                     header_done=1;break;
                 }
             }
@@ -93,10 +122,11 @@ int beam_aminet_fetch(const char *path,const char *destination,unsigned long lim
         if(header_done && i<(unsigned int)rc) {
             unsigned long n=(unsigned long)rc-i;
             if(n>limit-done || (length>=0 && n>(unsigned long)length-done)) {
+                retainable=0;
                 set_error(error,error_cap,"Aminet response exceeds the transfer size limit.");goto cleanup;
             }
-            if(Write(file,buffer+i,n)!=(LONG)n) { set_error(error,error_cap,"Download write failed (check free space).");goto cleanup; }
-            done+=n;
+            if(Write(file,buffer+i,n)!=(LONG)n) { retainable=0; set_error(error,error_cap,"Download write failed (check free space).");goto cleanup; }
+            partial.hash=beam_aminet_partial_hash(partial.hash,(unsigned char *)buffer+i,(unsigned int)n);done+=n;
             if(progress && !progress(done,length>=0?(unsigned long)length:0UL))goto cleanup;
         }
         if(header_done && length>=0 && done==(unsigned long)length) break;
@@ -104,12 +134,33 @@ int beam_aminet_fetch(const char *path,const char *destination,unsigned long lim
     if(!header_done || !done || (length>=0 && done!=(unsigned long)length)) {
         set_error(error,error_cap,"Aminet transfer was empty or incomplete.");goto cleanup;
     }
-    if(!Flush(file)) { set_error(error,error_cap,"Cannot flush the download file.");goto cleanup; }
+    if(!Flush(file)) { retainable=0; set_error(error,error_cap,"Cannot flush the download file.");goto cleanup; }
     ok=1;
 cleanup:
-    if(file) { if(!Close(file)) ok=0; }
+    if(file) {
+        int flushed=Flush(file)!=0;
+        if(!Close(file)){ok=0;flushed=0;}
+        if(!flushed){ok=0;retainable=0;}
+        if(!ok && retainable && done>0 && done<expected) {
+            partial.offset=done;partial.total=expected;
+            if(!beam_aminet_partial_save(path,destination,&partial))retainable=0;
+        } else retainable=0;
+        if(!ok && !retainable)discard=1;
+    }
+    if(ok)beam_aminet_partial_forget(destination);
+    if(discard){DeleteFile((STRPTR)destination);beam_aminet_partial_forget(destination);}
     if(fd>=0) CloseSocket(fd);
     CloseLibrary(SocketBase);SocketBase=NULL;
-    if(!ok && file) DeleteFile((STRPTR)destination);
     return ok;
 }
+int beam_aminet_fetch(const char *path,const char *destination,unsigned long limit,
+    unsigned long seconds,int require_length,int (*progress)(unsigned long,unsigned long),char *error,unsigned int cap)
+{return fetch(path,destination,limit,seconds,require_length,progress,error,cap,0,NULL);}
+int beam_aminet_fetch_resume(const char *path,const char *destination,unsigned long limit,
+    unsigned long seconds,int (*progress)(unsigned long,unsigned long),char *error,unsigned int cap)
+{return fetch(path,destination,limit,seconds,1,progress,error,cap,1,NULL);}
+
+int beam_aminet_fetch_resume_checked(const char *path,const char *destination,unsigned long limit,
+    unsigned long seconds,int (*progress)(unsigned long,unsigned long),
+    int (*verify)(unsigned long,unsigned long),char *error,unsigned int cap)
+{return fetch(path,destination,limit,seconds,1,progress,error,cap,1,verify);}

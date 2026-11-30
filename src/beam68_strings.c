@@ -98,7 +98,7 @@ const char *const beam68_strings[BEAM68_STRING_COUNT]={
     "Shell launch failed", /* MSG_SHELL_LAUNCH_FAILED */
     "Favorites full or invalid path", /* MSG_FAV_FULL */
     "Could not save favorites to ENVARC:", /* MSG_FAV_SAVE_FAILED */
-    "Saved permanent favorites; ENV: write failed", /* MSG_FAV_ENV_FAILED */
+    "Saved, but session favorites could not be updated.", /* MSG_FAV_ENV_FAILED */
     "Pinned (F6 to unpin)", /* MSG_FAV_PINNED */
     "Unpinned", /* MSG_FAV_UNPINNED */
     "Cancel the active plugin before reloading", /* MSG_PLUGINS_CANCEL_FIRST */
@@ -206,4 +206,56 @@ const char *const beam68_strings[BEAM68_STRING_COUNT]={
     "%d/%d | Enter: %s | Tab: Actions", /* MSG_RESULTS_ACTIONS */
     "Enter: %s | Tab: Actions", /* MSG_RESULTS_ACTIONS_SMALL */
     "Unavailable: %s. Reconnect its volume, then press F2 to rescan.", /* MSG_RESULT_UNAVAILABLE */
+    "Result details...", /* MSG_ACTION_DETAILS */
+    "Save search...", /* MSG_ACTION_SAVE_SEARCH */
+    "Text preview...", /* MSG_ACTION_PREVIEW */
+    "Save a local search first; commands and plugin actions cannot be saved here.", /* MSG_SEARCH_SAVE_LOCAL */
+    "Free an index/favorite slot before saving this search.", /* MSG_SEARCH_SAVE_FULL */
+    "Use a short name; the complete saved search must fit in a favorite.", /* MSG_SEARCH_SAVE_NAME */
+    "A saved search with this name already exists. Choose another name.", /* MSG_SEARCH_SAVE_DUPLICATE */
+    "Search saved. Find it by name or under fav:Searches.", /* MSG_SEARCH_SAVED */
+    "Not enough memory for result details.", /* MSG_DETAILS_MEMORY */
+    "Unavailable", /* MSG_DETAILS_UNAVAILABLE */
+    "%ld bytes", /* MSG_DETAILS_BYTES */
+    "Drawer / volume", /* MSG_DETAILS_DRAWER_VOLUME */
+    "Saved search", /* MSG_KIND_SEARCH */
+    "File", /* MSG_KIND_FILE */
+    "Drawer", /* MSG_KIND_DRAWER */
+    "WHDLoad game", /* MSG_KIND_GAME */
+    "Bookmark", /* MSG_KIND_BOOKMARK */
+    "Snippet", /* MSG_KIND_SNIPPET */
+    "ARexx script", /* MSG_KIND_SCRIPT */
+    "Music", /* MSG_KIND_MUSIC */
+    "Volume", /* MSG_KIND_VOLUME */
+    "Assign", /* MSG_KIND_ASSIGN */
+    "Application", /* MSG_KIND_APPLICATION */
+    "Pinned favorite", /* MSG_MATCH_PINNED */
+    "Recently launched", /* MSG_MATCH_RECENT */
+    "Selected search category", /* MSG_MATCH_CATEGORY */
+    "Name: %s\n\nType: %s\n\nPath: %s\n\nSize: %s\nModified: %s\n\nMatch: %s\nFavorite: %s\nLearned usage bonus: %u\n", /* MSG_DETAILS_BODY */
+    "\nLoads query: %s\nEnter on the saved result only loads the query.\n", /* MSG_DETAILS_QUERY */
+    "%s\n\nFirst 4 KB of local text; Guide commands are never executed.\n\n", /* MSG_PREVIEW_BODY */
+    "This file contains binary data; no text preview.", /* MSG_PREVIEW_BINARY */
+    "Cannot read this text file.", /* MSG_PREVIEW_READ_FAILED */
+    "\n[Preview limited to the beginning of the file]", /* MSG_PREVIEW_LIMIT */
+    "Beam68 - Text preview", /* MSG_PREVIEW_TITLE */
+    "Beam68 - Result details", /* MSG_DETAILS_TITLE */
+    "Yes", /* MSG_DETAILS_YES */
+    "No", /* MSG_DETAILS_NO */
+    "Saved search loaded. Enter launches the selected result.", /* MSG_SEARCH_LOADED */
+    "Saved query loaded. Press Enter to search; enable its plugin if needed.", /* MSG_QUERY_LOADED */
+    "Category or history filter", /* MSG_MATCH_REASON_0 */
+    "Name this search. Enter saves; Escape cancels.", /* MSG_SEARCH_NAMING */
+    "Subsequence match", /* MSG_MATCH_CLASS_0 */
+    "Near spelling match", /* MSG_MATCH_CLASS_1 */
+    "Substring match", /* MSG_MATCH_CLASS_2 */
+    "Initials or all search words", /* MSG_MATCH_CLASS_3 */
+    "Word-boundary match", /* MSG_MATCH_CLASS_4 */
+    "Extra search words", /* MSG_MATCH_CLASS_5 */
+    "Name prefix", /* MSG_MATCH_CLASS_6 */
+    "Exact name", /* MSG_MATCH_CLASS_7 */
+    "Searching local index... You can keep typing.", /* MSG_LOCAL_SEARCHING */
+    "An update is unfinished. Run Install to recover the previous files before starting Beam68.", /* MSG_UPDATE_PENDING */
+    "Indexing complete", /* MSG_NOTIFY_INDEX_OK */
+    "Indexing incomplete", /* MSG_NOTIFY_INDEX_ERROR */
 };

@@ -260,3 +260,45 @@ PLMSG_MUSIC_PREFERRED
 PLMSG_DATE_WEEKDAY
 %04d-%02d-%02d är en %s
 ;%04d-%02d-%02d is %s
+
+PLMSG_AMINET_CHECKING
+Kontrollerar hämtade data...
+
+PLMSG_AMINET_CHECK_TITLE
+Aminet kontrollerar deldata - %d%%
+
+PLMSG_AMINET_PARTIAL_EMPTY
+Inga sparade delhämtningar i vald låda.
+
+PLMSG_AMINET_PARTIAL_ALL
+Alla sparade hämtningar
+
+PLMSG_AMINET_PARTIAL_PREVIOUS
+Föregående delhämtningar
+
+PLMSG_AMINET_PARTIAL_MORE
+Fler delhämtningar
+
+PLMSG_AMINET_PARTIAL_RESUME
+Fortsätt hämtning (kontrollerar och frågar först)
+
+PLMSG_AMINET_PARTIAL_DISCARD
+Kasta dessa deldata...
+
+PLMSG_AMINET_PARTIAL_RETAINED
+Sparade delhämtningar
+
+PLMSG_AMINET_PARTIAL_BYTES
+Sparat: %lu / %lu byte; kontrolleras före fortsättning.
+
+PLMSG_AMINET_PARTIAL_PROMPT
+Kasta endast dessa deldata?\n%s\nDet färdiga arkivet tas inte bort.
+
+PLMSG_AMINET_PARTIAL_BUTTONS
+Kasta|Avbryt
+
+PLMSG_DOWNLOAD_NOTIFY_OK
+Aminet-hämtning klar
+
+PLMSG_DOWNLOAD_NOTIFY_ERROR
+Aminet-hämtning misslyckades

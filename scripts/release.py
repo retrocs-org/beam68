@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 from release_support import (ReleaseError, atomic_json, binaries, canonical, fingerprint,
                              lha_write, runtime_files, sha, source_files, sdk_entries, verify_lha,
-                             verify_zip, zip_write)
+                             verify_zip, zip_write, validate_aminet_pair, validate_aminet_replaces)
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED_ENV = {'BEAM68_CC', 'BEAM68_VBCC', 'BEAM68_PHP', 'HOST_CC', 'CFLAGS', 'BEAM68_RELEASE_PYTHON', 'LHA'}
@@ -81,7 +81,7 @@ def config_read(root, path):
     defaults = {'github': 'https://github.com/retrocs-org/beam68',
                 'github_git': 'git@github.com:retrocs-org/beam68.git',
                 'gitlab': '', 'gitlab_git': '', 'author': 'Beam68 contributors',
-                'uploader': '', 'aminet': False, 'env': {}, 'credentials': {}, 'source_branch': ''}
+                'uploader': '', 'aminet': False, 'aminet_replaces': [], 'env': {}, 'credentials': {}, 'source_branch': ''}
     if path.exists():
         raw = load(path)
         need(isinstance(raw, dict) and not set(raw) - set(defaults), 'Unknown release configuration key')
@@ -98,6 +98,7 @@ def config_read(root, path):
             git_url(c[key + '_git'], c[key])
         else:
             need(not c[key + '_git'], 'A Git destination requires its repository web URL')
+    validate_aminet_replaces(c['aminet_replaces'])
     need(type(c['aminet']) is bool, 'aminet must be true or false')
     if c['aminet']:
         need(re.fullmatch(r'[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+', c['uploader']), 'Aminet requires an uploader email contact')
@@ -588,6 +589,14 @@ class Aminet:
         need(self.m['aminet'] and all(n in self.files for n in self.names), 'Aminet submission was not prepared')
         if self.prior():
             return
+        need(self.directory.is_dir() and not self.directory.is_symlink(),'Missing or linked Aminet staging directory')
+        need({p.name for p in self.directory.iterdir()}==set(self.names),'Aminet stage must contain only the archive and its readme')
+        for name in self.names:
+            need((self.directory/name).is_file() and not (self.directory/name).is_symlink(),'Missing or linked Aminet upload file')
+        fields=validate_aminet_pair(self.names[0],self.names[1],(self.directory/'Beam68.readme').read_bytes(),self.m.get('version'))
+        need(fields['Uploader']==self.m['uploader'],'Aminet uploader differs from submission contact')
+        for name in self.names:
+            need(sha(self.directory/name)==self.files[name],'Aminet staged file differs from its verified manifest: '+name)
         with self.connect() as ftp:
             existing = {Path(x).name for x in ftp.nlst()}
             need(not existing.intersection(self.names), 'Aminet incoming files already exist; inspect before submitting')
@@ -607,6 +616,7 @@ class Aminet:
                     need(reader.digest.hexdigest() == self.files[name], 'Aminet input changed during upload; inspect partial submission')
                 receipt['acknowledged'].append(name)
                 atomic_json(self.state, receipt)
+        receipt['submitted_at_utc'] = datetime.now(timezone.utc).isoformat()
         receipt['state'] = 'submitted_awaiting_moderation'
         atomic_json(self.state, receipt)
 
@@ -648,7 +658,7 @@ class Release:
         return source_files(self.root)
 
     def binding(self):
-        return {key: self.config[key] for key in ('github', 'github_git', 'gitlab', 'gitlab_git', 'author', 'uploader', 'aminet')}
+        return {key: self.config[key] for key in ('github', 'github_git', 'gitlab', 'gitlab_git', 'author', 'uploader', 'aminet', 'aminet_replaces')}
 
     def native(self):
         mod = module(self.root, 'build-provenance')
@@ -686,7 +696,7 @@ class Release:
             need((folder/name).is_file() and not (folder/name).is_symlink(),'Linked Aminet preparation file')
         need(sha(folder/names[0])==sha(self.out/('Beam68-'+self.version+'.lha')),'Aminet runtime differs')
         mod=module(self.root,'make-aminet-release')
-        need((folder/names[1]).read_bytes()==mod.readme(self.config['author'],self.config['uploader'],names[0]),'Aminet readme changed')
+        need((folder/names[1]).read_bytes()==mod.readme(self.config['author'],self.config['uploader'],names[0],self.config.get('aminet_replaces',[])),'Aminet readme changed')
         return {name:sha(folder/name) for name in names}
 
     def build(self):
@@ -754,7 +764,7 @@ class Release:
                 need(not (folder/name).is_symlink(),'Linked Aminet preparation file')
             shutil.copyfile(self.out/('Beam68-'+self.version+'.lha'),folder/'Beam68.lha')
             mod=module(self.root,'make-aminet-release')
-            (folder/'Beam68.readme').write_bytes(mod.readme(self.config['author'],self.config['uploader'],'Beam68.lha'))
+            (folder/'Beam68.readme').write_bytes(mod.readme(self.config['author'],self.config['uploader'],'Beam68.lha',self.config.get('aminet_replaces',[])))
         record['artifacts']={name:sha(self.out/name) for name in self.names}
         atomic_json(self.record, record)
         print('      OK (%.1fs)'%(time.monotonic()-step_started),flush=True)
@@ -900,11 +910,12 @@ class Release:
                 (snapshot/name).write_text(git(self.root, 'show', m['commit']+':'+name)+'\n')
             mod.ROOT = snapshot
             mod.VERSION = self.version
-            readme = mod.readme(self.config['author'], self.config['uploader'], 'Beam68.lha')
+            readme = mod.readme(self.config['author'], self.config['uploader'], 'Beam68.lha',self.config.get('aminet_replaces',[]))
         folder = self.state/'aminet-existing'
         need(not folder.is_symlink(), 'Linked Aminet preparation directory')
         folder.mkdir(exist_ok=True)
-        prepared = dict(m, aminet=True, author=self.config['author'], uploader=self.config['uploader'])
+        prepared = dict(m, aminet=True, author=self.config['author'], uploader=self.config['uploader'],
+                        aminet_replaces=list(self.config.get('aminet_replaces',[])))
         prepared['aminet_files'] = {'Beam68.lha': sha(stage/archive),
                                   'Beam68.readme': hashlib.sha256(readme).hexdigest()}
         metadata = self.state/'aminet-existing.json'

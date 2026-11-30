@@ -82,12 +82,59 @@ IF NOT EXISTS Plugins/AminetBrowser/AminetBrowser
  Echo "Missing Aminet Browser executable."
  Quit 20
 ENDIF
+; Recover an interrupted update before inspecting startup choices or copying.
+FailAt 21
+Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+IF WARN
+ Echo "Update recovery failed; previous files remain in their journal backups."
+ Quit 20
+ENDIF
+Set Beam68Journal NO
 ; Stop a resident and wait for its final writes before replacing programs.
 FailAt 20
 Beam68Ctl QUITWAIT
 IF WARN
  Echo "Beam68 is still running; installation stopped before copying files."
  Quit 20
+ENDIF
+; Existing installations use the same staged file journal as the GUI Installer.
+IF EXISTS "$Beam68InstallDir/Beam68"
+ FailAt 21
+ Beam68Ctl BEGINUPDATE "$Beam68InstallDir"
+ IF WARN
+  Quit 20
+ ENDIF
+ Set Beam68Journal YES
+ Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "SYS:WBStartup/Beam68Start"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "SYS:WBStartup/Beam68Start.info"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "ENVARC:Beam68/InstallDir"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "ENV:Beam68/InstallDir"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "ENVARC:Beam68/Beam68.cfg"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "ENV:Beam68/Beam68.cfg"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
 ENDIF
 ; Abort the script on failed copies or icon generation.
 FailAt 5
@@ -109,196 +156,921 @@ ENDIF
 IF NOT EXISTS SYS:WBStartup
  MakeDir SYS:WBStartup
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68 "$Beam68InstallDir/Beam68"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Beam68 "$Beam68InstallDir/Beam68"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68.info "$Beam68InstallDir/Beam68.info"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Beam68.info "$Beam68InstallDir/Beam68.info"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68Prefs SYS:Prefs/Beam68Prefs
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Beam68Prefs SYS:Prefs/Beam68Prefs
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68Prefs.info SYS:Prefs/Beam68Prefs.info
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Beam68Prefs.info SYS:Prefs/Beam68Prefs.info
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68Ctl "$Beam68InstallDir/Beam68Ctl"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Beam68Ctl "$Beam68InstallDir/Beam68Ctl"
+ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Aliases.txt"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" Aliases.txt "$Beam68InstallDir/Aliases.txt"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy Aliases.txt "$Beam68InstallDir/Aliases.txt"
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Beam68.cfg"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68.cfg "$Beam68InstallDir/Beam68.cfg"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy Beam68.cfg "$Beam68InstallDir/Beam68.cfg"
+ ENDIF
 ENDIF
 ; Each plugin is a self-contained drawer (a plugin package).
+IF NOT EXISTS "$Beam68InstallDir/Plugins/MusicLibrary"
+ MakeDir "$Beam68InstallDir/Plugins/MusicLibrary"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/MusicLibrary/MusicLibrary "$Beam68InstallDir/Plugins/MusicLibrary/MusicLibrary"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/MusicLibrary/MusicLibrary "$Beam68InstallDir/Plugins/MusicLibrary/MusicLibrary"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/MusicLibrary/MusicLibrary.plugin "$Beam68InstallDir/Plugins/MusicLibrary/MusicLibrary.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/MusicLibrary/MusicLibrary.plugin "$Beam68InstallDir/Plugins/MusicLibrary/MusicLibrary.plugin"
+ENDIF
+IF NOT EXISTS "$Beam68InstallDir/Plugins/WHDLoad"
+ MakeDir "$Beam68InstallDir/Plugins/WHDLoad"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/WHDLoad/WHDLoad "$Beam68InstallDir/Plugins/WHDLoad/WHDLoad"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/WHDLoad/WHDLoad "$Beam68InstallDir/Plugins/WHDLoad/WHDLoad"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/WHDLoad/WHDLoad.plugin "$Beam68InstallDir/Plugins/WHDLoad/WHDLoad.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/WHDLoad/WHDLoad.plugin "$Beam68InstallDir/Plugins/WHDLoad/WHDLoad.plugin"
+ENDIF
+IF NOT EXISTS "$Beam68InstallDir/Plugins/DOpus"
+ MakeDir "$Beam68InstallDir/Plugins/DOpus"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DOpus/DOpus "$Beam68InstallDir/Plugins/DOpus/DOpus"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/DOpus/DOpus "$Beam68InstallDir/Plugins/DOpus/DOpus"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DOpus/DOpus.plugin "$Beam68InstallDir/Plugins/DOpus/DOpus.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/DOpus/DOpus.plugin "$Beam68InstallDir/Plugins/DOpus/DOpus.plugin"
+ENDIF
+IF NOT EXISTS "$Beam68InstallDir/Plugins/Wikipedia"
+ MakeDir "$Beam68InstallDir/Plugins/Wikipedia"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Wikipedia/Wikipedia "$Beam68InstallDir/Plugins/Wikipedia/Wikipedia"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/Wikipedia/Wikipedia "$Beam68InstallDir/Plugins/Wikipedia/Wikipedia"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Wikipedia/Wikipedia.plugin "$Beam68InstallDir/Plugins/Wikipedia/Wikipedia.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/Wikipedia/Wikipedia.plugin "$Beam68InstallDir/Plugins/Wikipedia/Wikipedia.plugin"
+ENDIF
+IF NOT EXISTS "$Beam68InstallDir/Plugins/AmiHASS"
+ MakeDir "$Beam68InstallDir/Plugins/AmiHASS"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AmiHASS/AmiHASS "$Beam68InstallDir/Plugins/AmiHASS/AmiHASS"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/AmiHASS/AmiHASS "$Beam68InstallDir/Plugins/AmiHASS/AmiHASS"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AmiHASS/AmiHASS.plugin "$Beam68InstallDir/Plugins/AmiHASS/AmiHASS.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/AmiHASS/AmiHASS.plugin "$Beam68InstallDir/Plugins/AmiHASS/AmiHASS.plugin"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AmiHASS/LICENSE "$Beam68InstallDir/Plugins/AmiHASS/LICENSE"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
+ Copy Plugins/AmiHASS/LICENSE "$Beam68InstallDir/Plugins/AmiHASS/LICENSE"
+ENDIF
+
 ; Upgrades from the flat 0.1 layout remove Plugins/<Name> files first,
 ; because a drawer of the same name replaces them.
 IF EXISTS "$Beam68InstallDir/Plugins/Calc.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Calc.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/Calc.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Calc"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/Calc" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/Calc"
  MakeDir "$Beam68InstallDir/Plugins/Calc"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Calc/Calc "$Beam68InstallDir/Plugins/Calc/Calc"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/Calc/Calc "$Beam68InstallDir/Plugins/Calc/Calc" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Calc/Calc.plugin "$Beam68InstallDir/Plugins/Calc/Calc.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/Calc/Calc.plugin "$Beam68InstallDir/Plugins/Calc/Calc.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/Clock.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Clock.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/Clock.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Clock"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/Clock" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/Clock"
  MakeDir "$Beam68InstallDir/Plugins/Clock"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Clock/Clock "$Beam68InstallDir/Plugins/Clock/Clock"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/Clock/Clock "$Beam68InstallDir/Plugins/Clock/Clock" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Clock/Clock.plugin "$Beam68InstallDir/Plugins/Clock/Clock.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/Clock/Clock.plugin "$Beam68InstallDir/Plugins/Clock/Clock.plugin"
+ENDIF
 IF NOT EXISTS ENVARC:Beam68/Plugins/Clock.cfg
  IF EXISTS "$Beam68InstallDir/Plugins/Clock/Clock.cfg"
+  IF "$Beam68Journal" EQ "YES"
+   FailAt 21
+   Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Clock/Clock.cfg" ENVARC:Beam68/Plugins/Clock.cfg
+   IF WARN
+    Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+    Quit 20
+   ENDIF
+   FailAt 5
+  ELSE
   Copy "$Beam68InstallDir/Plugins/Clock/Clock.cfg" ENVARC:Beam68/Plugins/Clock.cfg
+  ENDIF
  ELSE
   IF EXISTS "$Beam68InstallDir/Plugins/Clock.cfg"
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Clock.cfg" ENVARC:Beam68/Plugins/Clock.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy "$Beam68InstallDir/Plugins/Clock.cfg" ENVARC:Beam68/Plugins/Clock.cfg
+   ENDIF
   ELSE
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Clock/Clock.cfg ENVARC:Beam68/Plugins/Clock.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy Plugins/Clock/Clock.cfg ENVARC:Beam68/Plugins/Clock.cfg
+   ENDIF
   ENDIF
  ENDIF
 ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/Memory.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Memory.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/Memory.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/Memory"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/Memory" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/Memory"
  MakeDir "$Beam68InstallDir/Plugins/Memory"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Memory/Memory "$Beam68InstallDir/Plugins/Memory/Memory"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/Memory/Memory "$Beam68InstallDir/Plugins/Memory/Memory" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/Memory/Memory.plugin "$Beam68InstallDir/Plugins/Memory/Memory.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/Memory/Memory.plugin "$Beam68InstallDir/Plugins/Memory/Memory.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/FileFinder.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/FileFinder.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/FileFinder.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/FileFinder"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/FileFinder" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/FileFinder"
  MakeDir "$Beam68InstallDir/Plugins/FileFinder"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/FileFinder/FileFinder "$Beam68InstallDir/Plugins/FileFinder/FileFinder"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/FileFinder/FileFinder "$Beam68InstallDir/Plugins/FileFinder/FileFinder" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/FileFinder/FileFinder.plugin "$Beam68InstallDir/Plugins/FileFinder/FileFinder.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/FileFinder/FileFinder.plugin "$Beam68InstallDir/Plugins/FileFinder/FileFinder.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/SystemCommands.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/SystemCommands.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/SystemCommands.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/SystemCommands"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/SystemCommands" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/SystemCommands"
  MakeDir "$Beam68InstallDir/Plugins/SystemCommands"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/SystemCommands/SystemCommands "$Beam68InstallDir/Plugins/SystemCommands/SystemCommands"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/SystemCommands/SystemCommands "$Beam68InstallDir/Plugins/SystemCommands/SystemCommands" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/SystemCommands/SystemCommands.plugin "$Beam68InstallDir/Plugins/SystemCommands/SystemCommands.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/SystemCommands/SystemCommands.plugin "$Beam68InstallDir/Plugins/SystemCommands/SystemCommands.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/DosTools.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/DosTools.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/DosTools.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/DosTools"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/DosTools" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/DosTools"
  MakeDir "$Beam68InstallDir/Plugins/DosTools"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DosTools/DosTools "$Beam68InstallDir/Plugins/DosTools/DosTools"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/DosTools/DosTools "$Beam68InstallDir/Plugins/DosTools/DosTools" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DosTools/DosTools.plugin "$Beam68InstallDir/Plugins/DosTools/DosTools.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/DosTools/DosTools.plugin "$Beam68InstallDir/Plugins/DosTools/DosTools.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/TaskManager.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/TaskManager.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/TaskManager.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/TaskManager"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/TaskManager" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/TaskManager"
  MakeDir "$Beam68InstallDir/Plugins/TaskManager"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/TaskManager/TaskManager "$Beam68InstallDir/Plugins/TaskManager/TaskManager"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/TaskManager/TaskManager "$Beam68InstallDir/Plugins/TaskManager/TaskManager" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/TaskManager/TaskManager.plugin "$Beam68InstallDir/Plugins/TaskManager/TaskManager.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/TaskManager/TaskManager.plugin "$Beam68InstallDir/Plugins/TaskManager/TaskManager.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/ClipboardTools.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/ClipboardTools.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/ClipboardTools.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/ClipboardTools"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/ClipboardTools" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/ClipboardTools"
  MakeDir "$Beam68InstallDir/Plugins/ClipboardTools"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/ClipboardTools/ClipboardTools "$Beam68InstallDir/Plugins/ClipboardTools/ClipboardTools"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/ClipboardTools/ClipboardTools "$Beam68InstallDir/Plugins/ClipboardTools/ClipboardTools" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/ClipboardTools/ClipboardTools.plugin "$Beam68InstallDir/Plugins/ClipboardTools/ClipboardTools.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/ClipboardTools/ClipboardTools.plugin "$Beam68InstallDir/Plugins/ClipboardTools/ClipboardTools.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/DateUtilities.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/DateUtilities.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/DateUtilities.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/DateUtilities"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/DateUtilities" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/DateUtilities"
  MakeDir "$Beam68InstallDir/Plugins/DateUtilities"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DateUtilities/DateUtilities "$Beam68InstallDir/Plugins/DateUtilities/DateUtilities"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/DateUtilities/DateUtilities "$Beam68InstallDir/Plugins/DateUtilities/DateUtilities" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DateUtilities/DateUtilities.plugin "$Beam68InstallDir/Plugins/DateUtilities/DateUtilities.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/DateUtilities/DateUtilities.plugin "$Beam68InstallDir/Plugins/DateUtilities/DateUtilities.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/WindowSwitcher.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/WindowSwitcher.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/WindowSwitcher.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/WindowSwitcher"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/WindowSwitcher" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/WindowSwitcher"
  MakeDir "$Beam68InstallDir/Plugins/WindowSwitcher"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/WindowSwitcher/WindowSwitcher "$Beam68InstallDir/Plugins/WindowSwitcher/WindowSwitcher"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/WindowSwitcher/WindowSwitcher "$Beam68InstallDir/Plugins/WindowSwitcher/WindowSwitcher" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/WindowSwitcher/WindowSwitcher.plugin "$Beam68InstallDir/Plugins/WindowSwitcher/WindowSwitcher.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/WindowSwitcher/WindowSwitcher.plugin "$Beam68InstallDir/Plugins/WindowSwitcher/WindowSwitcher.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/DeveloperTools.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/DeveloperTools.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/DeveloperTools.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/DeveloperTools"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/DeveloperTools" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/DeveloperTools"
  MakeDir "$Beam68InstallDir/Plugins/DeveloperTools"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DeveloperTools/DeveloperTools "$Beam68InstallDir/Plugins/DeveloperTools/DeveloperTools"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/DeveloperTools/DeveloperTools "$Beam68InstallDir/Plugins/DeveloperTools/DeveloperTools" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/DeveloperTools/DeveloperTools.plugin "$Beam68InstallDir/Plugins/DeveloperTools/DeveloperTools.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/DeveloperTools/DeveloperTools.plugin "$Beam68InstallDir/Plugins/DeveloperTools/DeveloperTools.plugin"
+ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/ARexxRunner.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/ARexxRunner.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/ARexxRunner.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/ARexxRunner"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/ARexxRunner" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/ARexxRunner"
  MakeDir "$Beam68InstallDir/Plugins/ARexxRunner"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/ARexxRunner/ARexxRunner "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/ARexxRunner/ARexxRunner "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/ARexxRunner/ARexxRunner.plugin "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/ARexxRunner/ARexxRunner.plugin "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner.plugin"
+ENDIF
 IF NOT EXISTS ENVARC:Beam68/Plugins/ARexxRunner.cfg
  IF EXISTS "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner.cfg"
+  IF "$Beam68Journal" EQ "YES"
+   FailAt 21
+   Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner.cfg" ENVARC:Beam68/Plugins/ARexxRunner.cfg
+   IF WARN
+    Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+    Quit 20
+   ENDIF
+   FailAt 5
+  ELSE
   Copy "$Beam68InstallDir/Plugins/ARexxRunner/ARexxRunner.cfg" ENVARC:Beam68/Plugins/ARexxRunner.cfg
+  ENDIF
  ELSE
   IF EXISTS "$Beam68InstallDir/Plugins/ARexxRunner.cfg"
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/ARexxRunner.cfg" ENVARC:Beam68/Plugins/ARexxRunner.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy "$Beam68InstallDir/Plugins/ARexxRunner.cfg" ENVARC:Beam68/Plugins/ARexxRunner.cfg
+   ENDIF
   ELSE
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/ARexxRunner/ARexxRunner.cfg ENVARC:Beam68/Plugins/ARexxRunner.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy Plugins/ARexxRunner/ARexxRunner.cfg ENVARC:Beam68/Plugins/ARexxRunner.cfg
+   ENDIF
   ENDIF
  ENDIF
 ENDIF
 IF EXISTS "$Beam68InstallDir/Plugins/MusicControls.plugin"
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/MusicControls.plugin"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/MusicControls.plugin" QUIET FORCE
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl WATCHUPDATE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/MusicControls"
+ ENDIF
  Delete "$Beam68InstallDir/Plugins/MusicControls" QUIET FORCE
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/MusicControls"
  MakeDir "$Beam68InstallDir/Plugins/MusicControls"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/MusicControls/MusicControls "$Beam68InstallDir/Plugins/MusicControls/MusicControls"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/MusicControls/MusicControls "$Beam68InstallDir/Plugins/MusicControls/MusicControls" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/MusicControls/MusicControls.plugin "$Beam68InstallDir/Plugins/MusicControls/MusicControls.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/MusicControls/MusicControls.plugin "$Beam68InstallDir/Plugins/MusicControls/MusicControls.plugin"
+ENDIF
 IF NOT EXISTS ENVARC:Beam68/Plugins/MusicControls.cfg
  IF EXISTS "$Beam68InstallDir/Plugins/MusicControls/MusicControls.cfg"
+  IF "$Beam68Journal" EQ "YES"
+   FailAt 21
+   Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/MusicControls/MusicControls.cfg" ENVARC:Beam68/Plugins/MusicControls.cfg
+   IF WARN
+    Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+    Quit 20
+   ENDIF
+   FailAt 5
+  ELSE
   Copy "$Beam68InstallDir/Plugins/MusicControls/MusicControls.cfg" ENVARC:Beam68/Plugins/MusicControls.cfg
+  ENDIF
  ELSE
   IF EXISTS "$Beam68InstallDir/Plugins/MusicControls.cfg"
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Plugins/MusicControls.cfg" ENVARC:Beam68/Plugins/MusicControls.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy "$Beam68InstallDir/Plugins/MusicControls.cfg" ENVARC:Beam68/Plugins/MusicControls.cfg
+   ENDIF
   ELSE
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/MusicControls/MusicControls.cfg ENVARC:Beam68/Plugins/MusicControls.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy Plugins/MusicControls/MusicControls.cfg ENVARC:Beam68/Plugins/MusicControls.cfg
+   ENDIF
   ENDIF
  ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/scripts"
  MakeDir "$Beam68InstallDir/scripts"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" scripts/Beam68Status.rexx "$Beam68InstallDir/scripts/Beam68Status.rexx"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy scripts/Beam68Status.rexx "$Beam68InstallDir/scripts/Beam68Status.rexx"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" scripts/Beam68Responsiveness.rexx "$Beam68InstallDir/scripts/Beam68Responsiveness.rexx"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy scripts/Beam68Responsiveness.rexx "$Beam68InstallDir/scripts/Beam68Responsiveness.rexx"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68.guide "$Beam68InstallDir/Beam68.guide"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Beam68.guide "$Beam68InstallDir/Beam68.guide"
+ENDIF
 IF NOT EXISTS ENVARC:Beam68/Snippets.txt
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" Snippets.txt ENVARC:Beam68/Snippets.txt
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy Snippets.txt ENVARC:Beam68/Snippets.txt
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Themes"
  MakeDir "$Beam68InstallDir/Themes"
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Themes/Amber.theme"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" themes/Amber.theme "$Beam68InstallDir/Themes/Amber.theme"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy themes/Amber.theme "$Beam68InstallDir/Themes/Amber.theme"
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Themes/GreenScreen.theme"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" themes/GreenScreen.theme "$Beam68InstallDir/Themes/GreenScreen.theme"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy themes/GreenScreen.theme "$Beam68InstallDir/Themes/GreenScreen.theme"
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Themes/MagicGrey.theme"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" themes/MagicGrey.theme "$Beam68InstallDir/Themes/MagicGrey.theme"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy themes/MagicGrey.theme "$Beam68InstallDir/Themes/MagicGrey.theme"
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Themes/Paper.theme"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" themes/Paper.theme "$Beam68InstallDir/Themes/Paper.theme"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy themes/Paper.theme "$Beam68InstallDir/Themes/Paper.theme"
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Beam68.guide.info"
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" Beam68.guide.info "$Beam68InstallDir/Beam68.guide.info"
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy Beam68.guide.info "$Beam68InstallDir/Beam68.guide.info"
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Catalogs"
  MakeDir "$Beam68InstallDir/Catalogs"
@@ -309,40 +1081,180 @@ ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Catalogs/svenska"
  MakeDir "$Beam68InstallDir/Catalogs/svenska"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" catalogs/deutsch/Beam68.catalog "$Beam68InstallDir/Catalogs/deutsch/Beam68.catalog"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy catalogs/deutsch/Beam68.catalog "$Beam68InstallDir/Catalogs/deutsch/Beam68.catalog"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" catalogs/svenska/Beam68.catalog "$Beam68InstallDir/Catalogs/svenska/Beam68.catalog"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy catalogs/svenska/Beam68.catalog "$Beam68InstallDir/Catalogs/svenska/Beam68.catalog"
+ENDIF
 IF NOT EXISTS LOCALE:Catalogs/deutsch
  MakeDir LOCALE:Catalogs/deutsch
 ENDIF
 IF NOT EXISTS LOCALE:Catalogs/svenska
  MakeDir LOCALE:Catalogs/svenska
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" catalogs/deutsch/Beam68Prefs.catalog LOCALE:Catalogs/deutsch/Beam68Prefs.catalog
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy catalogs/deutsch/Beam68Prefs.catalog LOCALE:Catalogs/deutsch/Beam68Prefs.catalog
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" catalogs/svenska/Beam68Prefs.catalog LOCALE:Catalogs/svenska/Beam68Prefs.catalog
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy catalogs/svenska/Beam68Prefs.catalog LOCALE:Catalogs/svenska/Beam68Prefs.catalog
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" catalogs/deutsch/Beam68Plugins.catalog LOCALE:Catalogs/deutsch/Beam68Plugins.catalog
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy catalogs/deutsch/Beam68Plugins.catalog LOCALE:Catalogs/deutsch/Beam68Plugins.catalog
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" catalogs/svenska/Beam68Plugins.catalog LOCALE:Catalogs/svenska/Beam68Plugins.catalog
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy catalogs/svenska/Beam68Plugins.catalog LOCALE:Catalogs/svenska/Beam68Plugins.catalog
+ENDIF
 IF NOT EXISTS ENVARC:Beam68/Beam68.cfg
  IF EXISTS ENVARC:Beam68.cfg
+  IF "$Beam68Journal" EQ "YES"
+   FailAt 21
+   Beam68Ctl UPDATEFILE "$Beam68InstallDir" ENVARC:Beam68.cfg ENVARC:Beam68/Beam68.cfg
+   IF WARN
+    Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+    Quit 20
+   ENDIF
+   FailAt 5
+  ELSE
   Copy ENVARC:Beam68.cfg ENVARC:Beam68/Beam68.cfg
+  ENDIF
  ELSE
   IF EXISTS ENV:Beam68.cfg
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" ENV:Beam68.cfg ENVARC:Beam68/Beam68.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy ENV:Beam68.cfg ENVARC:Beam68/Beam68.cfg
+   ENDIF
   ELSE
+   IF "$Beam68Journal" EQ "YES"
+    FailAt 21
+    Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Beam68.cfg" ENVARC:Beam68/Beam68.cfg
+    IF WARN
+     Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+     Quit 20
+    ENDIF
+    FailAt 5
+   ELSE
    Copy "$Beam68InstallDir/Beam68.cfg" ENVARC:Beam68/Beam68.cfg
+   ENDIF
   ENDIF
  ENDIF
 ENDIF
 IF NOT EXISTS ENV:Beam68/Beam68.cfg
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy ENVARC:Beam68/Beam68.cfg ENV:Beam68/Beam68.cfg
+ ENDIF
 ENDIF
 IF NOT EXISTS "$Beam68InstallDir/Plugins/AminetBrowser"
  MakeDir "$Beam68InstallDir/Plugins/AminetBrowser"
 ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AminetBrowser/AminetBrowser "$Beam68InstallDir/Plugins/AminetBrowser/AminetBrowser"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/AminetBrowser/AminetBrowser "$Beam68InstallDir/Plugins/AminetBrowser/AminetBrowser" CLONE
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AminetBrowser/AminetBrowser.plugin "$Beam68InstallDir/Plugins/AminetBrowser/AminetBrowser.plugin"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/AminetBrowser/AminetBrowser.plugin "$Beam68InstallDir/Plugins/AminetBrowser/AminetBrowser.plugin"
+ENDIF
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AminetBrowser/AminetBrowser.guide "$Beam68InstallDir/Plugins/AminetBrowser/AminetBrowser.guide"
+ IF WARN
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+  Quit 20
+ ENDIF
+ FailAt 5
+ELSE
 Copy Plugins/AminetBrowser/AminetBrowser.guide "$Beam68InstallDir/Plugins/AminetBrowser/AminetBrowser.guide"
+ENDIF
 IF NOT EXISTS ENVARC:Beam68/Plugins/AminetBrowser.cfg
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" Plugins/AminetBrowser/AminetBrowser.cfg ENVARC:Beam68/Plugins/AminetBrowser.cfg
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy Plugins/AminetBrowser/AminetBrowser.cfg ENVARC:Beam68/Plugins/AminetBrowser.cfg
+ ENDIF
 ENDIF
 ; Existing installations keep their settings but receive the new bundled
 ; Music Controls entry exactly once.
@@ -367,10 +1279,30 @@ IF WARN
 ENDIF
 FailAt 5
 IF NOT EXISTS ENVARC:Beam68/Aliases.txt
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" "$Beam68InstallDir/Aliases.txt" ENVARC:Beam68/Aliases.txt
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy "$Beam68InstallDir/Aliases.txt" ENVARC:Beam68/Aliases.txt
+ ENDIF
 ENDIF
 IF NOT EXISTS ENV:Beam68/Aliases.txt
+ IF "$Beam68Journal" EQ "YES"
+  FailAt 21
+  Beam68Ctl UPDATEFILE "$Beam68InstallDir" ENVARC:Beam68/Aliases.txt ENV:Beam68/Aliases.txt
+  IF WARN
+   Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+   Quit 20
+  ENDIF
+  FailAt 5
+ ELSE
  Copy ENVARC:Beam68/Aliases.txt ENV:Beam68/Aliases.txt
+ ENDIF
 ENDIF
 ; Only the application location is updated; user preferences remain intact.
 FailAt 10
@@ -397,20 +1329,27 @@ Echo >ENVARC:Beam68/InstallDir "$Beam68InstallDir" NOLINE
 Echo >ENV:Beam68/InstallDir "$Beam68InstallDir" NOLINE
 Echo "Installed Beam68 and Beam68Prefs in $Beam68InstallDir."
 ; Verify the resident before showing a window (opening it may load plugins).
-Run >NIL: <NIL: "$Beam68InstallDir/Beam68"
-Wait 2
-FailAt 20
-Beam68Ctl VERSION
+IF "$Beam68Journal" EQ "YES"
+ Run >NIL: <NIL: "$Beam68InstallDir/Beam68" INSTALLING
+ELSE
+ Run >NIL: <NIL: "$Beam68InstallDir/Beam68"
+ENDIF
+FailAt 21
+Beam68Ctl WAITREADY
 IF WARN
- Wait 2
- Beam68Ctl VERSION
+ IF "$Beam68Journal" EQ "YES"
+  Beam68Ctl RECOVERUPDATE "$Beam68InstallDir"
+ ENDIF
+ Echo "Beam68 did not answer its readiness check; the update was not committed."
+ Quit 20
+ENDIF
+Beam68Ctl VERSION
+IF "$Beam68Journal" EQ "YES"
+ FailAt 21
+ Beam68Ctl COMMITUPDATE "$Beam68InstallDir"
  IF WARN
-  Wait 3
-  Beam68Ctl VERSION
-  IF WARN
-   Echo "Installation copied successfully, but Beam68 did not answer the running-version check."
-   Quit 20
-  ENDIF
+  Echo "The update is not committed. Run this installer again to recover."
+  Quit 20
  ENDIF
 ENDIF
 Beam68Ctl SHOW

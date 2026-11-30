@@ -14,6 +14,7 @@
 #include <devices/timer.h>
 #include <devices/inputevent.h>
 #include <dos/dos.h>
+#include <dos/datetime.h>
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
 #include <dos/notify.h>
@@ -64,6 +65,8 @@ struct Library *AslBase;
 #include "aliases.h"
 #include "index_cache.h"
 #include "actions.h"
+#include "text_preview.h"
+#include "notifications.h"
 #include "plugin_protocol.h"
 #include "plugin_job.h"
 #include "control.h"
@@ -182,6 +185,8 @@ static int results[BEAM_MAX_RESULTS], result_count, selected;
 static int action_mode, result_scroll;
 static int action_menu,action_choice,action_first,action_count,menu_escape_consumed;
 static int action_choices[BEAM_ACTION_COUNT];
+static int save_search_mode;
+static char save_search_query[BEAM_QUERY_LEN+1];
 static char action_target[BEAM_MAX_PATH];
 
 static struct MsgPort *cx_port;
@@ -236,6 +241,7 @@ static int last_clicked=-1;
 static ULONG click_seconds, click_micros;
 static char status[BEAM_PLUGIN_MAX_RESULT+32];
 static int quitting;
+static int async_search_enabled,indexed_search_busy;
 static int search_pending;   /* typed-ahead keys: search once per batch */
 /* Measurements for ARexx TIMING (microseconds), to decide on optimisations
  * with real numbers from real hardware. */
@@ -319,6 +325,7 @@ static void whd_index_request(int force);
 static void whd_index_poll(void);
 static void whd_index_close(void);
 static int scan_active, scan_frames_used, scan_root, scan_count;
+static unsigned long manual_scan_serial,manual_scan_next;
 static unsigned long scan_roots;     /* roots (bit per DIR) being rescanned */
 static unsigned long notify_pending_roots;
 static int scan_full_rebuild;        /* volumes are part of this scan */
@@ -646,12 +653,12 @@ static int plugin_files_pending(void)
 static void arm_timer(void)
 {
     if (!timer_io || timer_pending ||
-        (!scan_active && !whd_index_busy && !whd_index_wanted && !plugin_job.active &&
+        (!beam_notifications_busy() && !indexed_search_busy && !scan_active && !whd_index_busy && !whd_index_wanted && !plugin_job.active &&
          !(outgoing_rexx.message && !outgoing_rexx.timed_out) && !notify_refresh_ticks &&
          !recovery_grace_ticks && !preview_ticks && !icon_preview_ticks && !plugin_health_flush_ticks && !plugin_files_pending())) return;
     timer_io->tr_node.io_Command=TR_ADDREQUEST;
     timer_io->tr_time.tv_secs=0;
-    timer_io->tr_time.tv_micro=BEAM_TICK_MICROS;
+    timer_io->tr_time.tv_micro=indexed_search_busy?1000:BEAM_TICK_MICROS;
     SendIO((struct IORequest *)timer_io);
     timer_pending=1;
 }
@@ -986,6 +993,7 @@ static void scan_pop(void)
 static void scan_cancel(void)
 {
     int i;
+    manual_scan_serial=0;
     while (scan_frames_used) scan_pop();
     if(scan_active)scan_index_complete=0;
     if (scan_active)
@@ -1087,6 +1095,25 @@ static void scan_begin_roots(unsigned long roots,int full)
 
 static void scan_begin(unsigned long roots)
 { scan_begin_roots(roots,1); }
+static void scan_notify_manual(void)
+{
+    struct BeamScanStatus info;char text[512];
+    if(!manual_scan_serial)return;
+    scan_snapshot(&info);
+    beam_scan_progress_format(&info,text,sizeof(text));
+    beam_notifications_index(manual_scan_serial,!beam_scan_cacheable(&info),
+        beam_str(beam_scan_cacheable(&info)?MSG_NOTIFY_INDEX_OK:MSG_NOTIFY_INDEX_ERROR),text);
+    manual_scan_serial=0;
+    if(beam_notifications_busy())arm_timer();
+}
+static void scan_begin_manual(unsigned long roots)
+{
+    scan_begin(roots);
+    if(!++manual_scan_next)++manual_scan_next;
+    manual_scan_serial=manual_scan_next;
+    if(!scan_active)scan_notify_manual();
+}
+
 static void scan_begin_subtree(const struct BeamSubWatch *watch)
 {
     int i;
@@ -1149,18 +1176,21 @@ static unsigned long timing_elapsed(const struct timeval *start)
  * scripts in REXX:, bookmarks from HTML hotlists, and text snippets. */
 static void index_query_favorites(void)
 {
-    int i,index;char owner[64];const char *payload;
+    int i,index;char owner[64],name[BEAM_MAX_NAME],saved[BEAM_QUERY_LEN+1];const char *title;
     prune_query_favorites();
     for(i=0;i<item_count;++i)if(items[i].kind==BEAM_ITEM_QUERY)items[i].flags|=BEAM_ITEM_FLAG_HIDDEN;
-    for(i=0;i<favorites.count;++i)if(!strncmp(favorites.paths[i],"QUERY:",6)){
-        payload=favorites.paths[i]+6;
-        if(!beam_plugin_query_parse(payload,owner,sizeof(owner),NULL))continue;
-        index=index_add(favorites.paths[i],BEAM_ITEM_QUERY,BEAM_ROOT_SOURCES);
-        if(index>=0 && beam_index_set_title(&beam_index,index,payload)){
+    for(i=0;i<favorites.count;++i) {
+        const char *path=favorites.paths[i];
+        if(!strncmp(path,"QUERY:",6) && beam_plugin_query_parse(path+6,owner,sizeof(owner),NULL))title=path+6;
+        else if(beam_saved_search_parse(path,name,sizeof(name),saved,sizeof(saved)))title=name;
+        else continue;
+        index=index_add(path,BEAM_ITEM_QUERY,BEAM_ROOT_SOURCES);
+        if(index>=0 && beam_index_set_title(&beam_index,index,title)) {
             items[index].flags&=(unsigned char)~BEAM_ITEM_FLAG_HIDDEN;item_bind_meta(&items[index]);
         }
     }
 }
+
 static void index_sources(void)
 {
     static char line[512],url[BEAM_MAX_PATH],title[BEAM_MAX_PATH],path[BEAM_MAX_PATH];
@@ -1259,6 +1289,7 @@ static void scan_complete(void)
         }
     }
     if(!scan_full_rebuild && scan_whd_changed && plugins_loaded)whd_index_request(1);
+    scan_notify_manual();
     beam_scan_progress_format(&completed,status,sizeof(status));
     if (index_memory_reduced && strlen(status)+28<sizeof(status)) {
         char reduced[32];
@@ -1281,9 +1312,9 @@ static void scan_step_inner(void)
         struct BeamScanFrame *f;
         const char *filename;
         /* Input takes priority between directory entries, including slow
-           icon reads; only the clock measurement is sampled every eight. */
+           icon reads; check elapsed time before every next entry. */
         if ((SetSignal(0,0)&input_signals) ||
-            ((budget&7)==0 && micros_since(&start)>BEAM_SCAN_BUDGET_MICROS)) break;
+            (micros_since(&start)>=BEAM_SCAN_BUDGET_MICROS)) break;
         if (index_full && !scan_stale_marked) {
             /* A first build has reached its capacity: nothing left to do. */
             scan_complete(); break;
@@ -1317,7 +1348,7 @@ static void scan_step_inner(void)
         if (f->fib->fib_DirEntryType==ST_USERDIR) {
             if (cfg.index_drawers)
                 index_add(path,BEAM_ITEM_DRAWER,f->root);
-            if ((cfg.max_depth<0 || f->depth<cfg.max_depth) && !scan_push(path,f->depth+1,f->root))
+            if ((beam_config_root_depth(&cfg,f->root)<0 || f->depth<beam_config_root_depth(&cfg,f->root)) && !scan_push(path,f->depth+1,f->root))
                 {++scan_unreadable;scan_failure(path,f->root);}
         } else if (f->fib->fib_DirEntryType<0) {
             if (cfg.scan_icons && has_suffix_ci(filename,".info")) {
@@ -1334,7 +1365,7 @@ static void scan_step_inner(void)
                 }
             } else if (!has_suffix_ci(filename,".info")) {
                 if (cfg.index_files &&
-                    beam_filename_patterns_match(filename,cfg.file_patterns))
+                    beam_filename_patterns_match(filename,beam_config_root_patterns(&cfg,f->root)))
                     index_add(path,BEAM_ITEM_FILE,f->root);
                 /* FIBF_EXECUTE is active-low: set means NOT executable.
                    Only open files that are marked executable at all. */
@@ -1827,9 +1858,79 @@ static int browse_parent(void)
     return browse_enter(parent);
 }
 static int random_pick;
+
+/* Matching is bounded between items. No DOS or UI ownership crosses a slice. */
+static struct IndexedSearchJob {
+    char query[BEAM_QUERY_LEN+1],text[BEAM_QUERY_LEN+1],group[BEAM_FAVORITE_GROUP_LEN];
+    int cursor,count,scope,cap,single,narrow,top_count,previous;
+    unsigned int qlen;unsigned long generation;
+    int results[BEAM_MAX_RESULTS],scores[BEAM_MAX_RESULTS];
+    struct BeamQueryMasks masks;
+} indexed_job;
+static void indexed_search_step(void)
+{
+    struct IndexedSearchJob *job=&indexed_job;
+    struct timeval started;int worked=0,i,score,k;
+    if(!indexed_search_busy)return;
+    if(strcmp(query,job->query) || index_generation!=job->generation || (async_search_enabled && !window)) {
+        if(window && index_generation!=job->generation)search_pending=1;
+        indexed_search_busy=0;cand_valid=0;return;
+    }
+    if(TimerBase)GetSysTime(&started);
+    for (; job->cursor<job->count;) {
+        if (worked && async_search_enabled && TimerBase &&
+            (worked>=32 || micros_since(&started)>=20000L ||
+             (window && (SetSignal(0,0)&(1UL<<window->UserPort->mp_SigBit))))) break;
+        i=job->cursor++;++worked;
+        const struct BeamItem *it=&items[i];
+        if (job->narrow && !(cand_bits[i>>3]&(1<<(i&7)))) continue;
+        if (job->single) cand_bits[i>>3]&=(unsigned char)~(1<<(i&7));
+        int pinned=it->favorite==BEAM_ITEM_META_NONE?-1:(int)it->favorite;
+        int recent=it->recent==BEAM_ITEM_META_NONE?-1:(int)it->recent;
+        if (it->flags&BEAM_ITEM_FLAG_HIDDEN) continue;
+        if (!beam_search_scope_kind_allowed(job->scope,it->kind)) continue;
+        if (job->scope==BEAM_SCOPE_RECENT && recent<0) continue;
+        if (job->scope==BEAM_SCOPE_FAVORITE &&
+            (pinned<0 || (job->group[0] &&
+             !beam_favorites_in_group(&favorites,it->path,job->group)))) continue;
+        if (!*job->text && job->scope!=BEAM_SCOPE_ALL)
+            score=9000-(pinned>=0?pinned:(recent>=0?recent:i));
+        else if (!query[0] && pinned<0) {
+            score=recent<0?0:9000-recent;
+        } else {
+            /* Cheap, sound early reject before any string matching. */
+            if (beam_query_masks_reject(&job->masks,it->mask)) continue;
+            score=beam_search_rank_alias(job->text,it->name,
+                 item_search_words(it),pinned,
+                 (unsigned int)it->bonus);
+        }
+        if (!score) continue;
+        if (job->single) cand_bits[i>>3]|=(unsigned char)(1<<(i&7));
+        beam_search_top_add(items,i,score,job->results,job->scores,&job->top_count,job->cap,job->qlen);
+    }
+
+    /* Publish a complete ranking together. Incomplete candidate sets cannot
+       become an accidental Enter target or anchor an inferior first row. */
+    if(job->cursor!=job->count)return;
+    result_count=job->top_count;
+    for(k=0;k<job->cap;k++)results[k]=job->results[k];
+    if(job->cursor==job->count) {
+        indexed_search_busy=0;cand_valid=job->single;
+        if(job->single){beam_copy(cand_query,job->text,sizeof(cand_query));cand_scope=job->scope;cand_generation=index_generation;}
+        if(job->narrow)++timing_narrowed;
+    }
+    if(selected>=result_count)selected=0;
+    if(job->previous>=0)for(k=0;k<result_count;k++)if(results[k]==job->previous){selected=k;break;}
+    if(selection_is_item && !strcmp(selection_query,query)) {
+        int found=beam_search_find_selection(items,item_count,results,result_count,selection_path);
+        if(found>=0){selected=found;selection_lost=0;}
+        else {selection_lost=1;beam_copy(selection_guard_query,query,sizeof(selection_guard_query));}
+    }
+}
+
 static void search_items_impl(void)
 {
-    int i,k,score,oldscore,scope,top_count=0;
+    int i,k,score,oldscore,scope;
     const char *search_query;
     char favorite_group[BEAM_FAVORITE_GROUP_LEN];
     int restart_kind=beam_restart_query(query);
@@ -1837,7 +1938,8 @@ static void search_items_impl(void)
     int scores[BEAM_MAX_RESULTS];
     const int cap=cfg.results_max<=BEAM_MAX_RESULTS?cfg.results_max:BEAM_MAX_RESULTS;
     struct BeamQueryMasks query_masks;
-    search_pending=0;plugin_discovery=-1;
+    search_pending=0;plugin_discovery=-1;indexed_search_busy=0;
+    if(save_search_mode){result_count=0;beam_completion_reset(&completions);return;}
     if (args_item>=0) {
         /* The query field holds arguments, not a search. */
         result_count=0; beam_completion_reset(&completions);
@@ -1961,48 +2063,18 @@ static void search_items_impl(void)
         if (single && !cand_bits)
             cand_bits=(unsigned char *)AllocVec((ULONG)beam_index.capacity/8UL+1UL,MEMF_ANY|MEMF_CLEAR);
         if (!cand_bits) single=narrow=0;
-    for (i=0;i<item_count;i++) {
-        const struct BeamItem *it=&items[i];
-        if (narrow && !(cand_bits[i>>3]&(1<<(i&7)))) continue;
-        if (single) cand_bits[i>>3]&=(unsigned char)~(1<<(i&7));
-        int pinned=it->favorite==BEAM_ITEM_META_NONE?-1:(int)it->favorite;
-        int recent=it->recent==BEAM_ITEM_META_NONE?-1:(int)it->recent;
-        if (it->flags&BEAM_ITEM_FLAG_HIDDEN) continue;
-        if (!beam_search_scope_kind_allowed(scope,it->kind)) continue;
-        if (scope==BEAM_SCOPE_RECENT && recent<0) continue;
-        if (scope==BEAM_SCOPE_FAVORITE &&
-            (pinned<0 || (favorite_group[0] &&
-             !beam_favorites_in_group(&favorites,it->path,favorite_group)))) continue;
-        if (!*search_query && scope!=BEAM_SCOPE_ALL)
-            score=9000-(pinned>=0?pinned:(recent>=0?recent:i));
-        else if (!query[0] && pinned<0) {
-            score=recent<0?0:9000-recent;
-        } else {
-            /* Cheap, sound early reject before any string matching. */
-            if (beam_query_masks_reject(&query_masks,it->mask)) continue;
-            score=beam_search_rank_alias(search_query,it->name,
-                 item_search_words(it),pinned,
-                 (unsigned int)it->bonus);
-        }
-        if (!score) continue;
-        if (single) cand_bits[i>>3]|=(unsigned char)(1<<(i&7));
-        beam_search_top_add(items,i,score,results,scores,&top_count,cap,qlen);
+        struct IndexedSearchJob *job=&indexed_job;
+        memset(job,0,sizeof(*job));
+        beam_copy(job->query,query,sizeof(job->query));beam_copy(job->text,search_query,sizeof(job->text));
+        beam_copy(job->group,favorite_group,sizeof(job->group));
+        job->scope=scope;job->cap=cap;job->single=single;job->narrow=narrow;
+        job->qlen=qlen;job->count=item_count;job->previous=previous_item;
+        job->generation=index_generation;job->masks=query_masks;
+        for(k=0;k<cap;k++)job->results[k]=-1;
+        cand_valid=0;indexed_search_busy=1;
+        indexed_search_step();
     }
-        /* The bitmap now holds exactly the matches of this query. */
-        cand_valid=single;
-        if (single) {
-            beam_copy(cand_query,search_query,sizeof(cand_query));
-            cand_scope=scope; cand_generation=index_generation;
-        }
-        if (narrow) ++timing_narrowed;
-    }
-    for (k=0;k<cap;k++) if (results[k]>=0) ++result_count;
-    if (previous_item>=0) {
-        for (k=0;k<result_count;k++) if (results[k]==previous_item) {
-            selected=k;
-            break;
-        }
-    }
+
 }
 
 static void search_items(void)
@@ -2021,6 +2093,7 @@ static void search_items(void)
         else {selection_lost=1;beam_copy(selection_guard_query,query,sizeof(selection_guard_query));}
     }
     if (TimerBase) timing_search=(unsigned long)micros_since(&started);
+    if(indexed_search_busy)arm_timer();
 }
 
 /* One TextFit() call (graphics V36) replaces shortening the text a
@@ -2084,7 +2157,7 @@ static int inline_suggestion(char *out,unsigned int cap)
 {
     const char *text;unsigned int prefix,n;char completed[BEAM_QUERY_LEN+1];
     if(!indexed_results() || action_menu || search_pending || query_cursor!=(int)strlen(query) ||
-       selected<0 || selected>=result_count || results[selected]<0 || results[selected]>=item_count ||
+       save_search_mode || selected<0 || selected>=result_count || results[selected]<0 || results[selected]>=item_count ||
        items[results[selected]].kind==BEAM_ITEM_QUERY || items[results[selected]].kind==BEAM_ITEM_SNIPPET)return 0;
     beam_search_scope_parse(query,&text);prefix=(unsigned int)(text-query);
     if(!beam_inline_complete(text,items[results[selected]].name,completed,sizeof(completed)))return 0;
@@ -2174,6 +2247,13 @@ static int open_action_menu(void)
     if(!cfg.shell_commands){
         int i,n=0;for(i=0;i<action_count;i++)
             if(action_choices[i]!=BEAM_ACTION_ARGS)action_choices[n++]=action_choices[i];
+        action_count=n;
+    }
+    {int i,n=0;for(i=0;i<action_count;i++)if(action_choices[i]!=BEAM_ACTION_PREVIEW ||
+        (window->WScreen->Height>225 && beam_text_preview_supported(items[results[selected]].path)))action_choices[n++]=action_choices[i];
+        action_count=n;}
+    if(!beam_saved_search_valid(query) || query_plugin()) {
+        int i,n=0;for(i=0;i<action_count;i++)if(action_choices[i]!=BEAM_ACTION_SAVE_SEARCH)action_choices[n++]=action_choices[i];
         action_count=n;
     }
     if(!action_count)return 0;
@@ -2283,7 +2363,11 @@ static void render_parts(int parts)
        strcmp(action_target,items[results[selected]].path))){
         action_menu=0;beam_copy(status,beam_str(MSG_ACTIONS_CHANGED),sizeof(status));
     }
-    if(action_menu){
+    if(save_search_mode) {
+        SetAPen(rp,palette.text);
+        draw_text(rp,window->BorderLeft+9,row+(int)rp->TxBaseline,beam_str(MSG_SEARCH_NAMING),width-18);
+        draw_text(rp,window->BorderLeft+9,row+lineheight+(int)rp->TxBaseline,save_search_query,width-18);
+    } else if(action_menu){
         int bottom=window->Height-window->BorderBottom-lineheight-8;
         int visible=beam_result_rows(row,lineheight,bottom,action_count);
         action_first=beam_result_scroll(action_choice,action_first,visible,action_count);
@@ -2464,6 +2548,8 @@ static void render_parts(int parts)
                   restart_kind==BEAM_RESTART_AMIGA?
                   beam_str(MSG_RESTART_AMIGA_DESC):
                   beam_str(MSG_RESTART_WB_DESC),width-18);
+    } else if (indexed_search_busy && !result_count) {
+        draw_text(rp,window->BorderLeft+9,row+(int)rp->TxBaseline,beam_str(MSG_LOCAL_SEARCHING),width-18);
     } else if (!query[0] && !result_count) {
         draw_text(rp,window->BorderLeft+9,row+(int)rp->TxBaseline,
                   beam_str(MSG_EMPTY_LINE1),width-18);
@@ -2679,6 +2765,7 @@ static void palette_apply(void)
 
 static void hide_window(void)
 {
+    if(indexed_search_busy){indexed_search_busy=0;cand_valid=0;}
     timing_input_pending=timing_first_pending=timing_header_done=0;
     plugin_abandon();
     preview_ticks=0;preview_text[0]=preview_for[0]=0;
@@ -2686,6 +2773,7 @@ static void hide_window(void)
     ext_exit();
     args_item=-1;
     action_menu=menu_escape_consumed=0;
+    if(save_search_mode){save_search_mode=0;beam_copy(query,save_search_query,sizeof(query));query_cursor=(int)strlen(query);}
     rows_active=0;
     browse_exit();
     if (window) {
@@ -3123,7 +3211,7 @@ static void schedule_preview(void)
 static void run_preview(void)
 {
     struct BeamLauncherPlugin *p=query_plugin();
-    if (!window || !p || !plugin_preview_ticks(p) || rows_active || !*query_plugin_input(p)) return;
+    if (save_search_mode || !window || !p || !plugin_preview_ticks(p) || rows_active || !*query_plugin_input(p)) return;
     /* The shared timer may already be partway through its first tick. */
     if (timing_elapsed(&preview_scheduled)<(unsigned long)preview_requested_ms*1000UL) {
         preview_ticks=1;arm_timer();return;
@@ -3369,6 +3457,8 @@ static void whd_index_request(int force)
     rules=(rules*33UL+(unsigned long)cfg.max_items)&0xffffffffUL;
     for(i=0;i<cfg.dir_count;i++) {
         for(s=cfg.dirs[i];*s;s++)rules=(rules*33UL+(unsigned char)*s)&0xffffffffUL;
+        rules=(rules*33UL+(unsigned long)(beam_config_root_depth(&cfg,i)+1))&0xffffffffUL;
+        for(s=beam_config_root_patterns(&cfg,i);*s;s++)rules=(rules*33UL+(unsigned char)*s)&0xffffffffUL;
         rules=(rules*33UL)&0xffffffffUL;
     }
     for(i=0;i<cfg.excluded_dir_count;i++) {
@@ -3636,6 +3726,144 @@ static void exclude_result_drawer(const struct BeamItem *it)
     search_items();render();
 }
 
+static const char *localized_match_reason(const char *query_text,const char *name,const char *words)
+{
+    const char *reason=beam_search_match_reason(query_text,name,words);
+    if(!strcmp(reason,"Category or history filter"))return beam_str(MSG_MATCH_REASON_0);
+    if(!strcmp(reason,"Subsequence match"))return beam_str(MSG_MATCH_CLASS_0);
+    if(!strcmp(reason,"Near spelling match"))return beam_str(MSG_MATCH_CLASS_1);
+    if(!strcmp(reason,"Substring match"))return beam_str(MSG_MATCH_CLASS_2);
+    if(!strcmp(reason,"Initials or all search words"))return beam_str(MSG_MATCH_CLASS_3);
+    if(!strcmp(reason,"Word-boundary match"))return beam_str(MSG_MATCH_CLASS_4);
+    if(!strcmp(reason,"Extra search words"))return beam_str(MSG_MATCH_CLASS_5);
+    if(!strcmp(reason,"Name prefix"))return beam_str(MSG_MATCH_CLASS_6);
+    if(!strcmp(reason,"Exact name"))return beam_str(MSG_MATCH_CLASS_7);
+    return reason;
+}
+static void begin_saved_search(void)
+{
+    if(save_search_mode)return;
+    if(args_item>=0 || browse_active || rows_active || help_mode || ext_active || query_plugin() || !beam_saved_search_valid(query)) {
+        beam_copy(status,beam_str(MSG_SEARCH_SAVE_LOCAL),sizeof(status));render();return;
+    }
+    if(item_count>=beam_index.capacity || favorites.count>=BEAM_FAVORITES_CAP){beam_copy(status,beam_str(MSG_SEARCH_SAVE_FULL),sizeof(status));render();return;}
+    beam_copy(save_search_query,query,sizeof(save_search_query));save_search_mode=1;
+    query[0]=0;query_cursor=query_view_start=0;action_mode=BEAM_ACTION_LAUNCH;
+    preview_ticks=0;plugin_abandon();search_items();render();
+}
+static void cancel_saved_search(void)
+{
+    save_search_mode=0;beam_copy(query,save_search_query,sizeof(query));
+    query_cursor=(int)strlen(query);query_view_start=0;search_items();render();
+}
+static void commit_saved_search(void)
+{
+    char path[BEAM_MAX_PATH],name[BEAM_MAX_NAME],other_query[BEAM_QUERY_LEN+1];
+    char entered[BEAM_QUERY_LEN+1];int i,active_ok;
+    beam_copy(entered,query,sizeof(entered));
+    if(!beam_saved_search_make(beam_trim(entered),save_search_query,path,sizeof(path))) {
+        beam_copy(status,beam_str(MSG_SEARCH_SAVE_NAME),sizeof(status));render();return;
+    }
+    for(i=0;i<favorites.count;i++)if(beam_saved_search_parse(favorites.paths[i],name,sizeof(name),other_query,sizeof(other_query)) && beam_equal(name,beam_trim(entered))) {
+        beam_copy(status,beam_str(MSG_SEARCH_SAVE_DUPLICATE),sizeof(status));render();return;
+    }
+    if(!beam_favorites_add_group(&favorites,path,"Searches")){beam_copy(status,beam_str(MSG_FAV_FULL),sizeof(status));render();return;}
+    if(!beam_favorites_save(&favorites,BEAM_FAVS_ENVARC)) {
+        beam_favorites_remove(&favorites,path);beam_copy(status,beam_str(MSG_FAV_SAVE_FAILED),sizeof(status));render();return;
+    }
+    /* T: is the session authority; ENV: can alias ENVARC: on some systems.
+       Avoid writing the same permanent file twice through different handlers. */
+    active_ok=beam_favorites_save(&favorites,BEAM_FAVS_SESSION);
+    save_search_mode=0;beam_copy(query,save_search_query,sizeof(query));query_cursor=(int)strlen(query);
+    index_query_favorites();bind_favorite_meta();search_items();
+    beam_copy(status,active_ok?beam_str(MSG_SEARCH_SAVED):beam_str(MSG_FAV_ENV_FAILED),sizeof(status));render();
+}
+
+static void result_inspect(const struct BeamItem *item,int preview)
+{
+    struct DetailsText {char body[6144],lines[128][128];};
+    struct DetailsText *text;char *body;char (*lines)[128];
+    struct Screen *details_screen;struct Window *dialog;struct IntuiMessage *message;struct RastPort *rp;
+    BPTR lock=0;struct FileInfoBlock *fib=NULL;struct DateTime date;
+    char modified[40]="Unavailable",day[32],date_text[32],time_text[32],size[64]="Unavailable";
+    char saved_name[BEAM_MAX_NAME],saved_query[BEAM_QUERY_LEN+1];
+    const char *cursor,*search_text,*reason,*kind;int width,height,row_height,count=0,first=0,visible,done=0,i;
+    if(!window || !item)return;
+    text=AllocVec(sizeof(*text),MEMF_PUBLIC|MEMF_CLEAR);
+    if(!text){beam_copy(status,beam_str(MSG_DETAILS_MEMORY),sizeof(status));render();return;}
+    body=text->body;lines=text->lines;details_screen=window->WScreen;
+    beam_copy(modified,beam_str(MSG_DETAILS_UNAVAILABLE),sizeof(modified));beam_copy(size,beam_str(MSG_DETAILS_UNAVAILABLE),sizeof(size));
+    if(item->kind<=BEAM_ITEM_MODULE) {
+        lock=quiet_lock(item->path);fib=AllocDosObject(DOS_FIB,NULL);
+        if(lock && fib && Examine(lock,fib)) {
+            if(fib->fib_DirEntryType<0)snprintf(size,sizeof(size),beam_str(MSG_DETAILS_BYTES),(long)fib->fib_Size);
+            else beam_copy(size,beam_str(MSG_DETAILS_DRAWER_VOLUME),sizeof(size));
+            memset(&date,0,sizeof(date));date.dat_Stamp=fib->fib_Date;date.dat_Format=FORMAT_DOS;
+            date.dat_StrDay=day;date.dat_StrDate=date_text;date.dat_StrTime=time_text;
+            if(DateToStr(&date))snprintf(modified,sizeof(modified),"%.18s %.18s",date_text,time_text);
+        }
+        if(fib)FreeDosObject(DOS_FIB,fib);
+        if(lock)UnLock(lock);
+    }
+    kind=item->kind==BEAM_ITEM_QUERY?beam_str(MSG_KIND_SEARCH):item->kind==BEAM_ITEM_FILE?beam_str(MSG_KIND_FILE):item->kind==BEAM_ITEM_DRAWER?beam_str(MSG_KIND_DRAWER):
+        item->kind==BEAM_ITEM_GAME?beam_str(MSG_KIND_GAME):item->kind==BEAM_ITEM_BOOKMARK?beam_str(MSG_KIND_BOOKMARK):item->kind==BEAM_ITEM_SNIPPET?beam_str(MSG_KIND_SNIPPET):
+        item->kind==BEAM_ITEM_SCRIPT?beam_str(MSG_KIND_SCRIPT):item->kind==BEAM_ITEM_MODULE?beam_str(MSG_KIND_MUSIC):item->kind==BEAM_ITEM_VOLUME?beam_str(MSG_KIND_VOLUME):
+        item->kind==BEAM_ITEM_ASSIGN?beam_str(MSG_KIND_ASSIGN):beam_str(MSG_KIND_APPLICATION);
+    beam_search_scope_parse(query,&search_text);
+    reason=!query[0]?(item->favorite!=BEAM_ITEM_META_NONE?beam_str(MSG_MATCH_PINNED):beam_str(MSG_MATCH_RECENT)):
+        !*search_text?beam_str(MSG_MATCH_CATEGORY):localized_match_reason(search_text,item->name,item_search_words(item));
+    snprintf(body,sizeof(text->body),beam_str(MSG_DETAILS_BODY),
+        item->name,kind,item->path,size,modified,reason,item->favorite==BEAM_ITEM_META_NONE?beam_str(MSG_DETAILS_NO):beam_str(MSG_DETAILS_YES),(unsigned int)item->bonus);
+    if(item->kind==BEAM_ITEM_QUERY && beam_saved_search_parse(item->path,saved_name,sizeof(saved_name),saved_query,sizeof(saved_query))) {
+        size_t used=strlen(body);snprintf(body+used,sizeof(text->body)-used,beam_str(MSG_DETAILS_QUERY),saved_query);
+    }
+    if(preview){
+        struct Process *process=(struct Process *)FindTask(NULL);APTR saved=process->pr_WindowPtr;
+        size_t used;int read;
+        snprintf(body,sizeof(text->body),beam_str(MSG_PREVIEW_BODY),item->path);
+        used=strlen(body);process->pr_WindowPtr=(APTR)-1;
+        read=beam_text_preview_read(item->path,body+used,(unsigned int)(sizeof(text->body)-used));process->pr_WindowPtr=saved;
+        if(read<=0)beam_copy(body+used,read<0?beam_str(MSG_PREVIEW_BINARY):beam_str(MSG_PREVIEW_READ_FAILED),(unsigned int)(sizeof(text->body)-used));
+        else if(read==2){used=strlen(body);beam_copy(body+used,beam_str(MSG_PREVIEW_LIMIT),(unsigned int)(sizeof(text->body)-used));}
+    }
+    width=(int)details_screen->Width-16;if(width>650)width=650;
+    height=(int)details_screen->Height-(int)details_screen->BarHeight-8;if(height>340)height=340;
+    dialog=OpenWindowTags(NULL,WA_CustomScreen,(ULONG)details_screen,WA_Title,(ULONG)(preview?beam_str(MSG_PREVIEW_TITLE):beam_str(MSG_DETAILS_TITLE)),
+        WA_Left,(ULONG)(((int)details_screen->Width-width)/2),WA_Top,(ULONG)details_screen->BarHeight+2,
+        WA_Width,(ULONG)width,WA_Height,(ULONG)height,WA_DragBar,TRUE,WA_CloseGadget,TRUE,WA_Activate,TRUE,
+        WA_SmartRefresh,TRUE,WA_IDCMP,IDCMP_CLOSEWINDOW|IDCMP_RAWKEY|IDCMP_VANILLAKEY|IDCMP_REFRESHWINDOW,TAG_DONE);
+    if(!dialog){FreeVec(text);return;}
+    rp=dialog->RPort;row_height=(int)rp->TxHeight+3;visible=(height-dialog->BorderTop-dialog->BorderBottom-row_height-14)/row_height;
+    if(visible<1)visible=1;
+    cursor=body;
+    while(*cursor && count<128) {
+        unsigned int next,n=beam_text_line(cursor,(unsigned int)(width-30)/(rp->TxWidth?rp->TxWidth:8),&next);
+        if(!next)break;
+        if(n>=sizeof(lines[0]))n=sizeof(lines[0])-1;
+        memcpy(lines[count],cursor,n);lines[count][n]=0;count++;cursor+=next;
+    }
+    while(!done) {
+        SetDrMd(rp,JAM1);SetAPen(rp,palette.background);
+        RectFill(rp,dialog->BorderLeft,dialog->BorderTop,width-dialog->BorderRight-1,height-dialog->BorderBottom-1);
+        SetAPen(rp,palette.text);
+        for(i=0;i<visible && first+i<count;i++){Move(rp,12,dialog->BorderTop+10+i*row_height+rp->TxBaseline);Text(rp,lines[first+i],strlen(lines[first+i]));}
+        Move(rp,12,height-dialog->BorderBottom-5);Text(rp,"Up/Down: scroll   Escape: close",30);
+        WaitPort(dialog->UserPort);
+        while((message=(struct IntuiMessage *)GetMsg(dialog->UserPort))) {
+            ULONG cls=message->Class;UWORD code=message->Code;ReplyMsg((struct Message *)message);
+            if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==RAW_ESCAPE) || (cls==IDCMP_VANILLAKEY && code==27)) {
+                if(code==RAW_ESCAPE || code==27)menu_escape_consumed=1;
+                done=1;
+            } else if(cls==IDCMP_RAWKEY && (code==RAW_UP || code==RAW_DOWN)) {
+                first+=code==RAW_UP?-1:1;if(first>count-visible)first=count-visible;if(first<0)first=0;
+            } else if(cls==IDCMP_REFRESHWINDOW){BeginRefresh(dialog);EndRefresh(dialog,TRUE);}
+        }
+    }
+    CloseWindow(dialog);FreeVec(text);ActivateWindow(window);render();
+}
+
+static void result_details(const struct BeamItem *item){result_inspect(item,0);}
+
 static void launch_selected(void)
 {
     struct BeamItem *it;
@@ -3645,6 +3873,8 @@ static void launch_selected(void)
     const char *shell_command=NULL;
     int restart_kind=beam_restart_query(query);
     int scope=beam_search_scope_parse(query,NULL);
+    if(save_search_mode){commit_saved_search();return;}
+    if(action_mode==BEAM_ACTION_SAVE_SEARCH){begin_saved_search();return;}
     if(selection_lost && !strcmp(selection_guard_query,query)) {
         beam_copy(status,"Selected result disappeared. Choose a result before Enter.",sizeof(status));render();return;
     }
@@ -3655,7 +3885,7 @@ static void launch_selected(void)
             scan_cancel();notify_refresh_ticks=0;whd_index_wanted=0;whd_index_close();
             beam_copy(status,"Indexing cancelled; existing results retained. F2 rescans.",sizeof(status));
         } else {
-            if(beam_equal(query,"scan:start"))scan_begin(all_roots());
+            if(beam_equal(query,"scan:start"))scan_begin_manual(all_roots());
             scan_snapshot(&info);beam_scan_status_format(&info,status,sizeof(status));
         }
         query[0]=0;query_cursor=0;query_view_start=0;search_items();render();return;
@@ -3694,7 +3924,7 @@ static void launch_selected(void)
         e=&ext[results[selected]];
         if(ext_scope==BEAM_SCOPE_SCAN_FAILURES) {
             int root=e->kind;
-            if(root>=0 && root<cfg.dir_count)scan_begin(1UL<<root);
+            if(root>=0 && root<cfg.dir_count)scan_begin_manual(1UL<<root);
             ext_exit();query[0]=0;query_cursor=0;
             beam_copy(status,"Retrying the configured root; existing results retained.",sizeof(status));
             search_items();render();return;
@@ -3868,15 +4098,21 @@ static void launch_selected(void)
     }
     if (!result_count || selected>=result_count) return;
     it=&items[results[selected]];
+    if(action_mode==BEAM_ACTION_PREVIEW){if(window->WScreen->Height>225 && beam_text_preview_supported(it->path))result_inspect(it,1);action_mode=BEAM_ACTION_LAUNCH;return;}
+    if(action_mode==BEAM_ACTION_DETAILS){result_details(it);action_mode=BEAM_ACTION_LAUNCH;return;}
     if(it->kind==BEAM_ITEM_QUERY){
-        char owner[64],saved[BEAM_QUERY_LEN+1];
+        char owner[64],saved[BEAM_QUERY_LEN+1],name[BEAM_MAX_NAME];
+        if(beam_saved_search_parse(it->path,name,sizeof(name),saved,sizeof(saved))) {
+            beam_copy(query,saved,sizeof(query));query_cursor=(int)strlen(query);query_view_start=0;
+            search_items();beam_copy(status,beam_str(MSG_SEARCH_LOADED),sizeof(status));render();return;
+        }
         if(strncmp(it->path,"QUERY:",6) || !beam_plugin_query_parse(it->path+6,owner,sizeof(owner),NULL)){
             beam_copy(status,"This saved query is invalid or is not read-only.",sizeof(status));render();return;
         }
         beam_copy(saved,it->path+6,sizeof(saved));
         if(!window)show_window();
         beam_copy(query,saved,sizeof(query));query_cursor=(int)strlen(query);query_view_start=0;
-        search_items();beam_copy(status,"Saved query loaded. Press Enter to search; enable its plugin if needed.",sizeof(status));render();return;
+        search_items();beam_copy(status,beam_str(MSG_QUERY_LOADED),sizeof(status));render();return;
     }
     if(action_mode!=BEAM_ACTION_COPY && action_mode!=BEAM_ACTION_EXCLUDE && action_mode!=BEAM_ACTION_ARGS && !available_result(it->path)) {
         render();return;
@@ -4137,8 +4373,9 @@ static void toggle_favorite(void)
     if(!beam_favorites_save(&favorites,BEAM_FAVS_ENVARC)){
         beam_favorites_toggle(&favorites,path);beam_copy(status,beam_str(MSG_FAV_SAVE_FAILED),sizeof(status));render();return;
     }
-    active_ok=beam_favorites_save(&favorites,BEAM_FAVS_ENV);
-    if(!beam_favorites_save(&favorites,BEAM_FAVS_SESSION))active_ok=0;
+    /* T: is the session authority; ENV: can alias ENVARC: on some systems.
+       Avoid writing the same permanent file twice through different handlers. */
+    active_ok=beam_favorites_save(&favorites,BEAM_FAVS_SESSION);
     index_query_favorites();bind_favorite_meta();search_items();
     beam_copy(status,!active_ok?beam_str(MSG_FAV_ENV_FAILED):added?beam_str(MSG_FAV_PINNED):beam_str(MSG_FAV_UNPINNED),sizeof(status));
     if(candidate && added && beam_index_find(&beam_index,path)<0)
@@ -4316,7 +4553,8 @@ static int index_settings_equal(const struct BeamConfig *a,
         a->index_files!=b->index_files || a->index_drawers!=b->index_drawers ||
         a->index_games!=b->index_games ||
         !beam_equal(a->file_patterns,b->file_patterns)) return 0;
-    for (i=0;i<a->dir_count;i++) if (!beam_equal(a->dirs[i],b->dirs[i])) return 0;
+    for (i=0;i<a->dir_count;i++) if (!beam_equal(a->dirs[i],b->dirs[i]) ||
+        a->dir_depth[i]!=b->dir_depth[i] || !beam_equal(a->dir_patterns[i],b->dir_patterns[i])) return 0;
     for (i=0;i<a->excluded_dir_count;i++)
         if (!beam_equal(a->excluded_dirs[i],b->excluded_dirs[i])) return 0;
     return 1;
@@ -4329,6 +4567,8 @@ static int config_runtime_equal(const struct BeamConfig *a,const struct BeamConf
     if(memcmp(&a->install_dir,&b->install_dir,sizeof(a->install_dir)))return 0;
     if(memcmp(&a->dirs,&b->dirs,sizeof(a->dirs)))return 0;
     if(memcmp(&a->dir_count,&b->dir_count,sizeof(a->dir_count)))return 0;
+    if(memcmp(a->dir_depth,b->dir_depth,sizeof(a->dir_depth)))return 0;
+    if(memcmp(a->dir_patterns,b->dir_patterns,sizeof(a->dir_patterns)))return 0;
     if(memcmp(&a->excluded_dirs,&b->excluded_dirs,sizeof(a->excluded_dirs)))return 0;
     if(memcmp(&a->excluded_dir_count,&b->excluded_dir_count,sizeof(a->excluded_dir_count)))return 0;
     if(memcmp(&a->file_patterns,&b->file_patterns,sizeof(a->file_patterns)))return 0;
@@ -4419,7 +4659,7 @@ static int reload_config(void)
         int resized=cfg.window_width!=next->window_width || cfg.window_height!=next->window_height;
         beam_copy(saved_query,query,sizeof(saved_query));reopen_window=window!=NULL;
         if(reopen_window)hide_window();
-        cfg=*next;FreeVec(next);
+        cfg=*next;beam_notifications_enable(cfg.aminotis && !safe_mode);FreeVec(next);
         beam_favorites_load_active(&favorites);beam_aliases_load_active(&aliases);
         index_query_favorites();bind_all_meta();
         if(safe_mode)cfg.theme=BEAM_THEME_WORKBENCH;
@@ -4471,7 +4711,7 @@ static int reload_config(void)
         beam_index=new_index;
         index_memory_reduced=next_memory_reduced;
     }
-    cfg=*next;
+    cfg=*next;beam_notifications_enable(cfg.aminotis && !safe_mode);
     FreeVec(next);
     if (safe_mode) cfg.theme=BEAM_THEME_WORKBENCH;
     beam_favorites_load_active(&favorites);
@@ -4520,6 +4760,7 @@ static void drain_control(void)
         ULONG custom_colors[BEAM_THEME_COLOR_COUNT];
         struct BeamThemeControlMessage *theme_msg;
         struct BeamVersionRequest reload_request;
+        struct BeamNoticeMessage notice;
         int i;
         msg=(struct BeamControlMessage *)raw;
         if (raw->mn_Length>=sizeof(*msg) &&
@@ -4541,6 +4782,12 @@ static void drain_control(void)
                 if(raw->mn_Length>=sizeof(reload_request))reload_request=*(struct BeamVersionRequest *)raw;
                 else command=0;
             }
+            if(command==BEAM_CTL_NOTIFY){
+                struct BeamNoticeMessage *payload=(struct BeamNoticeMessage *)raw;
+                if(raw->mn_Length>=sizeof(*payload) && payload->serial && payload->failed<=1 &&
+                   memchr(payload->title,0,sizeof(payload->title)) && memchr(payload->body,0,sizeof(payload->body)))notice=*payload;
+                else command=0;
+            }
             if(command==BEAM_CTL_QUERY_VERSION) beam_control_reply_version(msg);
             FreeVec(raw); /* validated protocol: allocated by control.c */
         } else if (raw->mn_ReplyPort) {
@@ -4556,11 +4803,15 @@ static void drain_control(void)
         }
         else if (command==BEAM_CTL_RELOAD) { reload_config(); render(); }
         else if (command==BEAM_CTL_RELOAD_PLUGINS) { reload_plugins_only(); render(); }
-        else if (command==BEAM_CTL_REINDEX) { scan_begin(all_roots()); beam_copy(status,beam_str(MSG_SCANNING),sizeof(status)); search_items(); render(); }
+        else if (command==BEAM_CTL_REINDEX) { scan_begin_manual(all_roots()); beam_copy(status,beam_str(MSG_SCANNING),sizeof(status)); search_items(); render(); }
         else if (command==BEAM_CTL_SHOW) show_window();
         else if (command==BEAM_CTL_HIDE) hide_window();
         else if(command==BEAM_CTL_PLUGIN_HANDOFF && window &&
                 beam_control_handoff_matches(plugin_serial,handoff_serial,query,plugin_original_query))hide_window();
+        else if(command==BEAM_CTL_NOTIFY && cfg.aminotis && !safe_mode){
+            beam_notifications_post(notice.serial,(int)notice.failed,notice.title,notice.body);
+            if(beam_notifications_busy())arm_timer();
+        }
         else if (command==BEAM_CTL_QUIT) quitting=1;
         else if (command==BEAM_CTL_PREVIEW_THEME && !safe_mode &&
                  theme<BEAM_THEME_COUNT) {
@@ -4716,7 +4967,7 @@ static void drain_rexx(void)
                 } else render();
                 break;
             case BEAM_REXX_REINDEX:
-                scan_begin(all_roots());search_items();render();
+                scan_begin_manual(all_roots());search_items();render();
                 break;
             case BEAM_REXX_RELOAD_PLUGINS:
                 reload_plugins_only();render();break;
@@ -4886,7 +5137,7 @@ static void handle_window_messages(void)
                 }else if(code==RAW_ESCAPE){action_menu=0;menu_escape_consumed=1;handled=1;}
             }else if(cls==IDCMP_VANILLAKEY){
                 if(code==13 || code==10)execute=1;
-                else if(code>='1' && code<'1'+action_count){action_choice=code-'1';execute=1;}
+                else if(code>='1' && code<='9' && code-'1'<action_count){action_choice=code-'1';execute=1;}
                 else if(code==27){action_menu=0;handled=1;}
                 else if(code!=9){action_menu=0;}
             }else if(cls==IDCMP_MOUSEBUTTONS && code==SELECTDOWN){
@@ -5014,6 +5265,10 @@ static void handle_window_messages(void)
                     open_action_menu();
                 } else beam_copy(status,beam_str(MSG_NO_COMPLETION),sizeof(status));
                 changed=BEAM_RENDER_ALL;
+            } else if(code==0x21 && (qualifier&IEQUALIFIER_CONTROL)){
+                begin_saved_search();changed=BEAM_RENDER_ALL;
+            } else if(code==RAW_ESCAPE && save_search_mode){
+                cancel_saved_search();menu_escape_consumed=1;changed=BEAM_RENDER_ALL;
             } else if (code==RAW_ESCAPE && rows_active) {
                 rows_active=0; status[0]=0; search_items(); changed=BEAM_RENDER_ALL;
             } else if (code==RAW_ESCAPE && browse_active) {
@@ -5044,7 +5299,7 @@ static void handle_window_messages(void)
                 if (qualifier&(IEQUALIFIER_LSHIFT|IEQUALIFIER_RSHIFT)) {
                     beam_index_clear(&beam_index); ++index_generation; result_count=0;
                 }
-                scan_begin(all_roots());
+                scan_begin_manual(all_roots());
                 beam_copy(status,beam_str(MSG_SCANNING),sizeof(status));
                 search_items(); changed=BEAM_RENDER_ALL;
             } else if (code==RAW_F3) {
@@ -5092,6 +5347,8 @@ static void handle_window_messages(void)
             if (changed && window) render_pending|=changed;
         } else if (cls==IDCMP_VANILLAKEY) {
             int op=0, edited;
+            if(code==19){begin_saved_search();continue;}
+            if(code==27 && save_search_mode){cancel_saved_search();continue;}
             if ((code=='v' || code=='V') &&
                 (qualifier&(IEQUALIFIER_LCOMMAND|IEQUALIFIER_RCOMMAND))) {
                 /* Amiga+V: paste the first clipboard line at the cursor. */
@@ -5256,8 +5513,10 @@ static void event_loop(void)
 {
     ULONG mask,cxmType; CxMsg *msg;
     int cx_enabled=1;
+    async_search_enabled=1;
     while (!quitting) {
         mask=(1UL<<cx_port->mp_SigBit)|SIGBREAKF_CTRL_C;
+        mask|=beam_notifications_signal();
         if (control_port) mask|=(1UL<<control_port->mp_SigBit);
         if (rexx_port) mask|=(1UL<<rexx_port->mp_SigBit);
         if (window) mask|=(1UL<<window->UserPort->mp_SigBit);
@@ -5301,13 +5560,19 @@ static void event_loop(void)
         if (window) handle_window_messages();
         if (reply_port) drain_replies();
         if (outgoing_rexx.reply) outgoing_rexx_poll();
+        beam_notifications_poll();
         if (timer_port && timer_pending && (mask&(1UL<<timer_port->mp_SigBit))) {
             /* Only one outstanding request; reply must be consumed before
              * rearming the same IORequest. */
             WaitIO((struct IORequest *)timer_io);
             timer_pending=0;
             outgoing_rexx_poll();
-            if (scan_active) scan_step();
+            beam_notifications_poll();
+            if(indexed_search_busy) {
+                indexed_search_step();
+                if(!indexed_search_busy && window)render();
+            }
+            if (scan_active && !indexed_search_busy) scan_step();
             if(whd_index_busy || whd_index_wanted)whd_index_poll();
             if (plugin_job.active) plugin_poll();
             if (plugin_files_pending() && ++plugin_retired_poll_ticks>=10) {
@@ -5395,6 +5660,14 @@ static int beam_main(int argc,char **argv)
     beam_locale_open(); /* optional: built-in English without a catalog */
     if (!IntuitionBase || !GfxBase || !CxBase || !IconBase)
         goto cleanup;
+    /* A normal boot must not run a mixture of files from a pending update.
+       Installer alone starts the candidate for readiness before committing. */
+    if(!(argc>1 && beam_equal(argv[1],"INSTALLING"))) {
+        char journal[BEAM_MAX_PATH];BPTR pending=0;
+        if(beam_runtime_path("PROGDIR:.Beam68Update",journal,sizeof(journal)))pending=quiet_lock(journal);
+        if(pending){UnLock(pending);startup_failure=beam_str(MSG_UPDATE_PENDING);goto cleanup;}
+    }
+
     /* Explicit Open with uses a WBStartup message on every supported OS. */
     wb_reply_port=CreateMsgPort();
     if (!wb_reply_port) goto cleanup;
@@ -5451,12 +5724,15 @@ static int beam_main(int argc,char **argv)
     install_reply_port();
     startup_failure="Could not install the hotkey broker. Check HOTKEY syntax or free memory.";
     if (!install_commodity()) goto cleanup;
+    beam_notifications_enable(cfg.aminotis && !safe_mode);
     success=1; resident_started=1;
     safe_mode_active_set(safe_mode);
     arm_timer(); /* recovery grace countdown */
     timing_startup=(unsigned long)micros_since(&startup_time);
     event_loop();
 cleanup:
+    beam_notifications_close();
+    async_search_enabled=0;indexed_search_busy=0;
     stop_clipboard_history(1);
     if (!success) beam_startup_error("Beam68",startup_failure);
     if (resident_started) safe_mode_active_set(0);

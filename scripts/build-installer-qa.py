@@ -39,6 +39,26 @@ def replace_expression(text, marker, replacement):
 def review_script(source, uninstall=False):
     text = replace_expression(source, "(procedure P_STOP_LAUNCHER", "(procedure P_STOP_LAUNCHER (set #qa-no-stop 1))")
     text = replace_expression(text, "(procedure P_START_LAUNCHER", "(procedure P_START_LAUNCHER (set #qa-no-start 1))")
+    text = replace_expression(text, "(procedure P_RECOVER_UPDATE", "(procedure P_RECOVER_UPDATE (set #qa-no-recover 1))")
+    text = replace_expression(text, "(procedure P_COPY\n", """(procedure P_COPY
+  (copyfiles (prompt (cat #t_copying #src)) (help @copyfiles-help)
+    (source #src) (dest #to) (nogauge)))""")
+    text = replace_expression(text, "(procedure P_DELETE_FILE", """(procedure P_DELETE_FILE
+  (if (= (exists #file (noreq)) 1) (delete #file (optional "force"))))""")
+
+    start = text.index("  ; Journal replacements only for updates;")
+    end = text.index("  (complete 10)", start)
+    text = text[:start] + text[end:]
+    start = text.index("  (if #transaction-active\n    (if")
+    text = text[:start] + text[expression_end(text,start+2):]
+    # Destination preflight is read-only, but its diagnostic environment value
+    # belongs to the real Installer. This file-operation review remains confined
+    # to its RAM tree; the real-package suite covers the production preflight.
+    marker = "  ; Check the actual destination and package before stopping or replacing anything."
+    if marker in text:
+        start = text.index(marker)
+        end = text.index("\n  (P_STOP_LAUNCHER)", start)
+        text = text[:start] + text[end:]
     # Test copies must neither stop the resident nor start test binaries with
     # the real active ENV: configuration. The production installer is unchanged.
     start = text.index("  (if (if #novice 1")
@@ -97,7 +117,7 @@ def build(destination, cc):
     drawer_icon[48] = 2  # WBDRAWER, default drawer view
     destination.with_name(destination.name + ".info").write_bytes(drawer_icon)
     (destination / "ReadMe.txt.info").write_bytes(icons.project_object(icons.guide_art(), "MultiView", []))
-    (destination / "ReadMe.txt").write_text("""Beam68 Installer QA 0.6
+    (destination / "ReadMe.txt").write_text("""Beam68 Installer QA 0.7
 
 Double-click Beam68 Installer QA. Choose Install / update, then a user level.
 Novice installs automatically. Intermediate and Expert expose the normal choices;

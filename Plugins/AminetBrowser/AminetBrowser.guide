@@ -8,6 +8,10 @@ Enter to put its details command in the query field; press Enter again
 to load the details. Next/Previous rows work the same way.
 
 Commands:
+  aminet:partials                  List retained local downloads.
+  aminet:partial 00                Inspect a retained slot.
+  aminet:resume 00                 Confirm and resume that slot.
+  aminet:discard 00                Confirm discarding only that partial.
   aminet:search tracker             Search (2-80 characters).
   aminet:info util/wb/Beam68-0.1.lha  Summary and available actions.
   aminet:get util/wb/Beam68-0.1.lha   Confirm and download.
@@ -35,8 +39,11 @@ download can be open at a time. The launcher acknowledges that visible
 transfer separately from short search/readme requests. Changing the query
 or closing Beam68 does not cancel a confirmed download; use its window.
 Completed files appear only after the transfer is checked and renamed.
-An interrupted transfer can leave a Beam68Aminetxx/archive.part drawer;
-remove it manually when no download is running. Partial files are not installed.
+An interrupted transfer with a strong server ETag offers Resume, Keep partial
+or Discard. Keep partial retains a checked Beam68Aminetxx/archive.part and
+archive.part.resume in the download drawer. Requesting that same package later
+offers Resume, Restart or Cancel. No partial is installed or resumed silently.
+Keep the same download drawer to find a retained partial; RAM: is lost on reboot.
 
 Requires AmigaOS 3.0+, an active bsdsocket.library TCP/IP stack, and optional
 Workbench archive tools for installation. No AmiGet dependency or shell command
@@ -57,7 +64,24 @@ and Install for supported archives. Install verifies the archive signature
 before opening the archive handler. View readme saves a companion readme
 without overwriting an existing file and opens MultiView.
 
-A failed transfer removes partial data and its staging drawer. Retry starts
-a new download only when you choose it. Closing the transfer cancels it and
-opens nothing. Existing archives and readmes are preserved.
+Retained slots are listed only from real private staging drawers in the
+configured download location. Listing reads metadata without opening a network
+connection. Slot details show the package, stored byte counts and local path.
+These counts are not a certification of the partial bytes. Resume checks them
+again. Discard is refused while a download is active and never removes completed
+archives. Changing DOWNLOAD_DIR changes which retained slots are listed.
+
+Verification shows progress and accepts window-close cancellation before
+networking starts. Resume checks the saved host/path, length and checksum, then requests a
+range with If-Range. Only a matching strong ETag and exact range may append.
+A complete replacement response restarts safely. Missing/weak validators,
+changed metadata or corrupt partials cannot be appended; retry from the start.
+Other failures offer explicit Retry. Closing the transfer window cancels,
+removes its partial data and opens nothing. Existing files are preserved.
 @endnode
+
+Window-close cancellation during the retained-byte check keeps the unchanged
+partial and its metadata. Cancellation after transfer starts discards that
+active partial. Enable AmiNotis notifications in Beam68 Preferences / Notifications
+for best-effort local completion/failure notices. The separate protocol-v2
+service must already be running. Cancelled transfers do not send a notice.

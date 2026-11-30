@@ -2,8 +2,11 @@
 #define main beam68_production_main
 #include "../../src/main.c"
 #undef main
+#include "qa_window_driver.h"
+#include "../../src/aminotis_sdk/aminotis_wire.h"
 #include <stdio.h>
 static int failures;
+static void search_features_qa(void);
 static UWORD qa_qualifier;
 static void check_ui(int ok,const char *name)
 {printf("%s: %s\n",ok?"PASS":"FAIL",name);fflush(stdout);if(!ok)++failures;}
@@ -136,7 +139,7 @@ static void screen_ui(int height,int compact)
     check_ui(action_menu,"Right-click exposes result actions");
     action_menu=0;choose_category(2);
     check_ui(result_count==1 && items[results[0]].kind==BEAM_ITEM_FILE,"Files category filters results");
-    check_ui(open_action_menu() && action_count==6,"Files include Open with and exclusion, omitting executable-only actions");
+    check_ui(open_action_menu() && action_count==(compact?8:9),"Files include Open with and exclusion, omitting executable-only actions");
     action_menu=0;choose_category(1);cfg.shell_commands=0;
     check_ui(open_action_menu(),"Open menu with shell commands disabled");
     {int i,found=0;for(i=0;i<action_count;i++)if(action_choices[i]==BEAM_ACTION_ARGS)found=1;
@@ -184,6 +187,7 @@ static void screen_ui(int height,int compact)
        rows_active=0;plugin_row_count=0;selection_lost=selection_is_item=plugin_selection_valid=0;
        DeleteMsgPort(reply_port);reply_port=NULL;plugin_health_flush_ticks=0;
      }}
+    search_features_qa();
     CloseWindow(window);window=NULL;CloseScreen(test_screen);
 }
 static int qa_write_file(const char *path)
@@ -338,6 +342,81 @@ static void qa_offline_volume(void)
     AssignLock("Beam68OfflineQA",0);notify_stop();
 }
 
+static void search_features_qa(void)
+{
+    char saved[BEAM_QUERY_LEN+1],name[BEAM_MAX_NAME],record[BEAM_MAX_PATH];
+    struct QAWindowAction close_details[]={ {0,0,NULL,0} };
+    choose_category(0);strcpy(query,"Editor");query_cursor=6;search_items();
+    {
+        int baseline[BEAM_MAX_RESULTS],n=result_count,j,steps=0;
+        memcpy(baseline,results,sizeof(baseline));
+        async_search_enabled=1;search_items();
+        while(indexed_search_busy && steps++<100)indexed_search_step();
+        check_ui(!indexed_search_busy && result_count==n && !memcmp(baseline,results,(size_t)n*sizeof(int)),"Sliced search preserves synchronous ranking");
+        for(j=0;j<40;j++){char path[80];sprintf(path,"T:BatchFixture%02d",j);index_add(path,BEAM_ITEM_FILE,BEAM_ROOT_NONE);}
+        strcpy(query,"BatchFixture");search_items();
+        check_ui(indexed_search_busy && indexed_job.cursor<=32,"Search yields after bounded work");
+        strcpy(query,"Editor");search_items();steps=0;
+        while(indexed_search_busy && steps++<100)indexed_search_step();
+        check_ui(!indexed_search_busy && result_count==n && !memcmp(baseline,results,(size_t)n*sizeof(int)),"New query replaces unfinished matching without stale rows");
+        strcpy(query,"BatchFixture");search_items();++index_generation;indexed_search_step();
+        check_ui(!indexed_search_busy && !cand_valid,"Index mutation invalidates unfinished candidate bitmap");
+        for(j=item_count-1;j>=0;j--)if(strstr(items[j].path,"BatchFixture")){char path[BEAM_MAX_PATH];strcpy(path,items[j].path);beam_index_remove(&beam_index,path,NULL,0);}
+        ++index_generation;async_search_enabled=0;strcpy(query,"Editor");search_items();
+    }
+    begin_saved_search();check_ui(save_search_mode && !result_count,"Save search enters a name editor without executing");
+    strcpy(query,"Draft");query_cursor=5;search_items();
+    send_ui(IDCMP_RAWKEY,RAW_ESCAPE,0,0);send_ui(IDCMP_VANILLAKEY,27,0,0);
+    check_ui(!save_search_mode && !strcmp(query,"Editor") && window,"Escape cancels only saved-search naming");
+    beam_saved_search_make("Editor tools","Editor",record,sizeof(record));
+    begin_saved_search();strcpy(query,"Editor tools");query_cursor=12;commit_saved_search();
+    if(save_search_mode || !beam_favorites_contains(&favorites,record))printf("SAVE DIAGNOSTIC mode=%d status=%s source=%s favorite_count=%u error=%ld\n",save_search_mode,status,save_search_query,(unsigned int)favorites.count,(long)IoErr());
+    check_ui(!save_search_mode && beam_saved_search_make("Editor tools","Editor",record,sizeof(record)) && beam_favorites_contains(&favorites,record),"Named local search persists as a favorite");
+    if(save_search_mode){cancel_saved_search();beam_favorites_remove(&favorites,record);return;}
+    strcpy(query,"Editor tools");query_cursor=(int)strlen(query);search_items();
+    {int index=beam_index_find(&beam_index,record),i;for(i=0;i<result_count;i++)if(results[i]==index)selected=i;
+     action_mode=BEAM_ACTION_LAUNCH;launch_selected();
+     check_ui(window && !strcmp(query,"Editor"),"Selecting a saved search loads its query and leaves launcher open");}
+    check_ui(beam_saved_search_parse(record,name,sizeof(name),saved,sizeof(saved)) && !strcmp(saved,"Editor"),"Stored category/query payload round trips");
+    if(qa_window_start("Beam68 - Result details",close_details,1)) {
+        printf("DETAILS target kind=%d path=%s\n",items[results[selected]].kind,items[results[selected]].path);fflush(stdout);
+        result_details(&items[results[selected]]);
+        check_ui(qa_window_join() && window && !strcmp(query,"Editor"),"Result details opens/closes without losing query or launching");
+    } else check_ui(0,"Result details test driver starts");
+    if(window->WScreen->Height>225){
+        struct BeamItem fixture;char fixture_path[]="T:Beam68PreviewQA.txt";FILE *file=fopen(fixture_path,"wb");
+        memset(&fixture,0,sizeof(fixture));fixture.path=fixture_path;fixture.name="Preview fixture";fixture.kind=BEAM_ITEM_FILE;
+        if(file){fputs("Read-only preview fixture.",file);fclose(file);}
+        if(qa_window_start("Beam68 - Text preview",close_details,1)){
+            result_inspect(&fixture,1);check_ui(qa_window_join() && window && !strcmp(query,"Editor"),"Text preview opens and closes without launching or replacing the query");
+        }else check_ui(0,"Start text preview driver");
+        DeleteFile((STRPTR)fixture.path);
+    }
+    check_ui(beam_favorites_remove(&favorites,record),"Remove only the named QA search after its transaction");beam_favorites_save(&favorites,BEAM_FAVS_ENVARC);
+    beam_favorites_save(&favorites,BEAM_FAVS_SESSION);index_query_favorites();
+}
+
+static void manual_notifications_qa(void)
+{
+    struct MsgPort *port;struct ANMessage *m;int dirs=cfg.dir_count;
+    Forbid();port=FindPort(AN_PORT);Permit();if(port){check_ui(0,"Isolated notification fixture port is free");return;}
+    port=CreateMsgPort();if(!port){check_ui(0,"Create notification fixture port");return;}
+    port->mp_Node.ln_Name=(char *)AN_PORT;Forbid();AddPort(port);Permit();
+    cfg.dir_count=0;beam_notifications_enable(1);
+    scan_begin(0);
+    check_ui(!GetMsg(port),"Automatic scan completion emits no notification");
+    scan_begin_manual(0);m=(struct ANMessage *)GetMsg(port);
+    check_ui(m && !strcmp(m->request.event.source,"Indexing") && m->request.event.severity==AN_INFO,"Explicit scan completion emits one notification");
+    if(m){Forbid();m->phase=AN_REPLIED;m->response.result=AN_OK;ReplyMsg(&m->message);Permit();beam_notifications_poll();}
+    cfg.dir_count=1;strcpy(cfg.dirs[0],"T:MissingNotificationFixture");
+    scan_begin_manual(1);qa_finish_scan();m=(struct ANMessage *)GetMsg(port);
+    check_ui(m && m->request.event.severity==AN_ERROR,"Explicit unreadable scan reports incomplete");
+    if(m){Forbid();m->phase=AN_REPLIED;m->response.result=AN_OK;ReplyMsg(&m->message);Permit();beam_notifications_poll();}
+    scan_begin_manual(1);scan_cancel();
+    check_ui(!GetMsg(port) && !manual_scan_serial,"Cancelled scan emits no failure notification");
+    beam_notifications_close();Forbid();RemPort(port);Permit();DeleteMsgPort(port);cfg.dir_count=dirs;
+}
+
 static int ui_qa_main(int argc,char **argv)
 {
     (void)argc;(void)argv;
@@ -354,6 +433,7 @@ static int ui_qa_main(int argc,char **argv)
     screen_ui(200,1);screen_ui(400,0);
     qa_incremental_index();
     qa_package_cache();qa_visual_reload();qa_offline_volume();
+    manual_notifications_qa();
     check_ui(1,"Begin native QA cleanup");
     beam_index_free(&beam_index);check_ui(1,"Index released");cleanup_timer();check_ui(1,"Timer released");
     if(WorkbenchBase)CloseLibrary(WorkbenchBase);

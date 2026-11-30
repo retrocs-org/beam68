@@ -839,3 +839,306 @@ Standardwerte
 PMSG_DETAILED_ROWS
 Zweizeilige Liste
 ;Two-line rows
+
+PMSG_DIR_RULES
+Ordnerregeln...
+
+PMSG_RULE_INHERIT
+Globale Tiefe
+
+PMSG_RULE_LIMITED
+Begrenzte Tiefe
+
+PMSG_RULE_UNLIMITED
+Unbegrenzte Tiefe
+
+PMSG_RULE_LEVELS
+Ebenen (0-16)
+
+PMSG_RULE_HINT
+Leere Muster verwenden die globalen Dateimuster.
+
+PMSG_RULE_APPLY
+Anwenden
+
+PMSG_FIND_SETTINGS
+Einstellung suchen
+
+PMSG_SETTINGS_OPEN
+Offnen
+
+PMSG_EDIT_SEARCH
+Suche bearbeiten...
+
+PMSG_SEARCH_NAME
+Name
+
+PMSG_SEARCH_QUERY
+Suchtext
+
+PMSG_SEARCH_EDIT_HINT
+Anwenden merkt vor; Verwenden/Speichern übernimmt.
+
+PMSG_FIND_TARGET_0
+Tastenkürzel
+
+PMSG_FIND_TARGET_1
+Indexkapazität
+
+PMSG_FIND_TARGET_2
+Sichtbare Ergebnisse
+
+PMSG_FIND_TARGET_3
+Verlauf
+
+PMSG_FIND_TARGET_4
+Indexcache
+
+PMSG_FIND_TARGET_5
+Shell-Befehle
+
+PMSG_FIND_TARGET_6
+Verzeichnisse
+
+PMSG_FIND_TARGET_7
+Verzeichnisregeln
+
+PMSG_FIND_TARGET_8
+Suchtiefe
+
+PMSG_FIND_TARGET_9
+Dateimuster
+
+PMSG_FIND_TARGET_10
+Ausgeschlossene Verzeichnisse
+
+PMSG_FIND_TARGET_11
+Symbole durchsuchen
+
+PMSG_FIND_TARGET_12
+Programme durchsuchen
+
+PMSG_FIND_TARGET_13
+Dateien indizieren
+
+PMSG_FIND_TARGET_14
+Verzeichnisse indizieren
+
+PMSG_FIND_TARGET_15
+Plugins
+
+PMSG_FIND_TARGET_16
+Plugin-Zeitlimit
+
+PMSG_FIND_TARGET_17
+Themenfarben
+
+PMSG_FIND_TARGET_18
+Themendatei
+
+PMSG_FIND_TARGET_19
+Starterschrift
+
+PMSG_FIND_TARGET_20
+Schriftgröße
+
+PMSG_FIND_TARGET_21
+Zeilenabstand
+
+PMSG_FIND_TARGET_22
+Hoher Kontrast
+
+PMSG_FIND_TARGET_23
+Größere Bedienelemente
+
+PMSG_FIND_TARGET_24
+Weniger Farben
+
+PMSG_FIND_TARGET_25
+Fensterbreite
+
+PMSG_FIND_TARGET_26
+Fensterhöhe
+
+PMSG_FIND_TARGET_27
+Ausführliche Zeilen
+
+PMSG_FIND_TARGET_28
+Symbolvorschau
+
+PMSG_FIND_TARGET_29
+Favoriten
+
+PMSG_FIND_TARGET_30
+Programmverknüpfungen
+
+PMSG_FIND_TARGET_31
+Favoritentasten
+
+PMSG_FIND_TARGET_32
+Plugins im RAM
+
+PMSG_FIND_TARGET_33
+Ergebnislimit
+
+PMSG_FIND_TARGET_34
+Verzeichnislimit
+
+PMSG_FIND_TARGET_35
+Verborgene Ergebnisse
+
+PMSG_FIND_TARGET_36
+Zuletzt geöffnete Dokumente
+
+PMSG_FIND_TARGET_37
+ARexx-Skripte
+
+PMSG_FIND_TARGET_38
+Lesezeichen
+
+PMSG_FIND_TARGET_39
+URL öffnen
+
+PMSG_FIND_WORDS_0
+Tastenkürzel Einstellungen suchen
+
+PMSG_FIND_WORDS_1
+Indexkapazität Einstellungen suchen
+
+PMSG_FIND_WORDS_2
+Sichtbare Ergebnisse Einstellungen suchen
+
+PMSG_FIND_WORDS_3
+Verlauf Einstellungen suchen
+
+PMSG_FIND_WORDS_4
+Indexcache Einstellungen suchen
+
+PMSG_FIND_WORDS_5
+Shell-Befehle Einstellungen suchen
+
+PMSG_FIND_WORDS_6
+Verzeichnisse Einstellungen suchen
+
+PMSG_FIND_WORDS_7
+Verzeichnisregeln Einstellungen suchen
+
+PMSG_FIND_WORDS_8
+Suchtiefe Einstellungen suchen
+
+PMSG_FIND_WORDS_9
+Dateimuster Einstellungen suchen
+
+PMSG_FIND_WORDS_10
+Ausgeschlossene Verzeichnisse Einstellungen suchen
+
+PMSG_FIND_WORDS_11
+Symbole durchsuchen Einstellungen suchen
+
+PMSG_FIND_WORDS_12
+Programme durchsuchen Einstellungen suchen
+
+PMSG_FIND_WORDS_13
+Dateien indizieren Einstellungen suchen
+
+PMSG_FIND_WORDS_14
+Verzeichnisse indizieren Einstellungen suchen
+
+PMSG_FIND_WORDS_15
+Plugins Einstellungen suchen
+
+PMSG_FIND_WORDS_16
+Plugin-Zeitlimit Einstellungen suchen
+
+PMSG_FIND_WORDS_17
+Themenfarben Einstellungen suchen
+
+PMSG_FIND_WORDS_18
+Themendatei Einstellungen suchen
+
+PMSG_FIND_WORDS_19
+Starterschrift Einstellungen suchen
+
+PMSG_FIND_WORDS_20
+Schriftgröße Einstellungen suchen
+
+PMSG_FIND_WORDS_21
+Zeilenabstand Einstellungen suchen
+
+PMSG_FIND_WORDS_22
+Hoher Kontrast Einstellungen suchen
+
+PMSG_FIND_WORDS_23
+Größere Bedienelemente Einstellungen suchen
+
+PMSG_FIND_WORDS_24
+Weniger Farben Einstellungen suchen
+
+PMSG_FIND_WORDS_25
+Fensterbreite Einstellungen suchen
+
+PMSG_FIND_WORDS_26
+Fensterhöhe Einstellungen suchen
+
+PMSG_FIND_WORDS_27
+Ausführliche Zeilen Einstellungen suchen
+
+PMSG_FIND_WORDS_28
+Symbolvorschau Einstellungen suchen
+
+PMSG_FIND_WORDS_29
+Favoriten Einstellungen suchen
+
+PMSG_FIND_WORDS_30
+Programmverknüpfungen Einstellungen suchen
+
+PMSG_FIND_WORDS_31
+Favoritentasten Einstellungen suchen
+
+PMSG_FIND_WORDS_32
+Plugins im RAM Einstellungen suchen
+
+PMSG_FIND_WORDS_33
+Ergebnislimit Einstellungen suchen
+
+PMSG_FIND_WORDS_34
+Verzeichnislimit Einstellungen suchen
+
+PMSG_FIND_WORDS_35
+Verborgene Ergebnisse Einstellungen suchen
+
+PMSG_FIND_WORDS_36
+Zuletzt geöffnete Dokumente Einstellungen suchen
+
+PMSG_FIND_WORDS_37
+ARexx-Skripte Einstellungen suchen
+
+PMSG_FIND_WORDS_38
+Lesezeichen Einstellungen suchen
+
+PMSG_FIND_WORDS_39
+URL öffnen Einstellungen suchen
+
+PMSG_AMINOTIS
+AmiNotis-Benachrichtigungen
+
+PMSG_FIND_AMINOTIS
+AmiNotis-Benachrichtigungen
+
+PMSG_FIND_AMINOTIS_WORDS
+Benachrichtigungen Downloads Meldungen
+
+PMSG_PAGE_NOTIFICATIONS
+Mitteilungen
+
+PMSG_NOTIFY_SERVICE
+Benötigt den laufenden lokalen AmiNotis-Dienst.
+
+PMSG_NOTIFY_DOWNLOADS
+Downloads: abgeschlossen oder fehlgeschlagen.
+
+PMSG_NOTIFY_INDEXING
+Manuelle Indizierung: fertig oder unvollständig.
+
+PMSG_NOTIFY_QUIET
+Automatische Scans und Abbrüche bleiben still.

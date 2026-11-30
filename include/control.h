@@ -18,6 +18,7 @@
 #define BEAM_CTL_QUERY_VERSION 8UL
 #define BEAM_CTL_PLUGIN_HANDOFF 9UL
 #define BEAM_CTL_RELOAD_CONFIRMED 10UL
+#define BEAM_CTL_NOTIFY 11UL
 #define BEAM_RELOAD_REPLY_PREFIX "BEAM68.RELOAD."
 #define BEAM_VERSION_REPLY_PREFIX "BEAM68.VERSION."
 
@@ -30,6 +31,13 @@ struct BeamPluginHandoffMessage {
     struct BeamControlMessage control;
     ULONG serial;
 };
+
+struct BeamNoticeMessage {
+    struct BeamControlMessage control;
+    ULONG serial,failed;
+    char title[81],body[513];
+};
+int beam_control_notify(unsigned long serial,int failed,const char *title,const char *body);
 
 struct BeamThemeControlMessage {
     struct BeamControlMessage control;

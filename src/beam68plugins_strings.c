@@ -89,4 +89,18 @@ const char *const beam68plugins_strings[BEAM68PLUGINS_STRING_COUNT]={
     "Running: ", /* PLMSG_MUSIC_RUNNING */
     " | Preferred: ", /* PLMSG_MUSIC_PREFERRED */
     "%04d-%02d-%02d is %s", /* PLMSG_DATE_WEEKDAY */
+    "Checking downloaded data...", /* PLMSG_AMINET_CHECKING */
+    "Aminet checking partial - %d%%", /* PLMSG_AMINET_CHECK_TITLE */
+    "No retained partial downloads in the configured drawer.", /* PLMSG_AMINET_PARTIAL_EMPTY */
+    "All retained downloads", /* PLMSG_AMINET_PARTIAL_ALL */
+    "Previous partial downloads", /* PLMSG_AMINET_PARTIAL_PREVIOUS */
+    "More partial downloads", /* PLMSG_AMINET_PARTIAL_MORE */
+    "Resume download (checks data and asks first)", /* PLMSG_AMINET_PARTIAL_RESUME */
+    "Discard this partial...", /* PLMSG_AMINET_PARTIAL_DISCARD */
+    "Retained partial downloads", /* PLMSG_AMINET_PARTIAL_RETAINED */
+    "Retained: %lu / %lu bytes; checked again before resume.", /* PLMSG_AMINET_PARTIAL_BYTES */
+    "Discard this partial only?\n%s\nThe completed archive is not removed.", /* PLMSG_AMINET_PARTIAL_PROMPT */
+    "Discard|Cancel", /* PLMSG_AMINET_PARTIAL_BUTTONS */
+    "Aminet download complete", /* PLMSG_DOWNLOAD_NOTIFY_OK */
+    "Aminet download failed", /* PLMSG_DOWNLOAD_NOTIFY_ERROR */
 };

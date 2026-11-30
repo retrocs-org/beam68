@@ -288,7 +288,7 @@ MSG_FAV_SAVE_FAILED
 Kunde inte spara favoriterna i ENVARC:
 ;Could not save favorites to ENVARC:
 MSG_FAV_ENV_FAILED
-Favoriterna sparade; skrivning till ENV: misslyckades
+Sparat, men sessionens favoriter kunde inte uppdateras.
 ;Saved permanent favorites; ENV: write failed
 MSG_FAV_PINNED
 Fäst (F6 för att lossa)
@@ -625,3 +625,159 @@ Enter: %s | Tab: Atgarder
 
 MSG_RESULT_UNAVAILABLE
 Otillganglig: %s. Anslut volymen igen och tryck F2 for ny sokning.
+
+MSG_ACTION_DETAILS
+Resultatdetaljer...
+
+MSG_ACTION_SAVE_SEARCH
+Spara sökning...
+
+MSG_ACTION_PREVIEW
+Textförhandsvisning...
+
+MSG_SEARCH_SAVE_LOCAL
+Spara en lokal sökning; kommandon och tilläggsåtgärder kan inte sparas här.
+
+MSG_SEARCH_SAVE_FULL
+Frigör en index- eller favoritplats före sparning.
+
+MSG_SEARCH_SAVE_NAME
+Använd ett kort namn; hela sökningen måste rymmas i en favorit.
+
+MSG_SEARCH_SAVE_DUPLICATE
+En sökning med detta namn finns redan. Välj ett annat namn.
+
+MSG_SEARCH_SAVED
+Sökningen sparad. Hitta den via namnet eller fav:Searches.
+
+MSG_DETAILS_MEMORY
+Minnet räcker inte för resultatdetaljer.
+
+MSG_DETAILS_UNAVAILABLE
+Ej tillgängligt
+
+MSG_DETAILS_BYTES
+%ld byte
+
+MSG_DETAILS_DRAWER_VOLUME
+Låda / volym
+
+MSG_KIND_SEARCH
+Sparad sökning
+
+MSG_KIND_FILE
+Fil
+
+MSG_KIND_DRAWER
+Låda
+
+MSG_KIND_GAME
+WHDLoad-spel
+
+MSG_KIND_BOOKMARK
+Bokmärke
+
+MSG_KIND_SNIPPET
+Textsnutt
+
+MSG_KIND_SCRIPT
+ARexx-skript
+
+MSG_KIND_MUSIC
+Musik
+
+MSG_KIND_VOLUME
+Volym
+
+MSG_KIND_ASSIGN
+Tilldelning
+
+MSG_KIND_APPLICATION
+Program
+
+MSG_MATCH_PINNED
+Fäst favorit
+
+MSG_MATCH_RECENT
+Nyligen startad
+
+MSG_MATCH_CATEGORY
+Vald sökkategori
+
+MSG_DETAILS_BODY
+Namn: %s\n\nTyp: %s\n\nSökväg: %s\n\nStorlek: %s\nÄndrad: %s\n\nTräff: %s\nFavorit: %s\nInlärd användningsbonus: %u\n
+
+MSG_DETAILS_QUERY
+\nLaddar sökning: %s\nRetur laddar endast den sparade sökningen.\n
+
+MSG_PREVIEW_BODY
+%s\n\nFörsta 4 KB lokal text; Guide-kommandon körs aldrig.\n\n
+
+MSG_PREVIEW_BINARY
+Filen innehåller binärdata; ingen textförhandsvisning.
+
+MSG_PREVIEW_READ_FAILED
+Textfilen kunde inte läsas.
+
+MSG_PREVIEW_LIMIT
+\n[Förhandsvisningen begränsad till filens början]
+
+MSG_PREVIEW_TITLE
+Beam68 - Textförhandsvisning
+
+MSG_DETAILS_TITLE
+Beam68 - Resultatdetaljer
+
+MSG_DETAILS_YES
+Ja
+
+MSG_DETAILS_NO
+Nej
+
+MSG_SEARCH_LOADED
+Sökning laddad. Retur startar valt resultat.
+
+MSG_QUERY_LOADED
+Sökning laddad. Tryck Retur för att söka; aktivera tillägget vid behov.
+
+MSG_MATCH_REASON_0
+Kategori- eller historikfilter
+
+MSG_SEARCH_NAMING
+Namnge sökningen. Retur sparar; Escape avbryter.
+
+MSG_MATCH_CLASS_0
+Bokstäver i ordning
+
+MSG_MATCH_CLASS_1
+Liknande stavning
+
+MSG_MATCH_CLASS_2
+Del av namnet
+
+MSG_MATCH_CLASS_3
+Initialer eller alla sökord
+
+MSG_MATCH_CLASS_4
+Träff vid ordgränser
+
+MSG_MATCH_CLASS_5
+Extra sökord
+
+MSG_MATCH_CLASS_6
+Namnets början
+
+MSG_MATCH_CLASS_7
+Exakt namn
+
+MSG_LOCAL_SEARCHING
+Söker i lokalt index... Du kan fortsätta skriva.
+
+MSG_UPDATE_PENDING
+En uppdatering är ofullständig. Kör Install för att återställa tidigare filer innan Beam68 startas.
+
+MSG_NOTIFY_INDEX_OK
+Indexeringen klar
+
+MSG_NOTIFY_INDEX_ERROR
+Indexeringen ofullständig

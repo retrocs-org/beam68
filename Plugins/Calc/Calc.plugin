@@ -1,7 +1,7 @@
 # Beam68 external plugin protocol v1
 VERSION=1
 ID=org.beam68.calc
-PLUGIN_VERSION=0.3
+PLUGIN_VERSION=0.4
 MIN_BEAM68=0.1
 AUTHOR=Beam68 contributors
 LICENSE=MIT
