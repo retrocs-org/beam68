@@ -12,7 +12,7 @@
 
 ### Enhancements
 
-- Add a concise README introduction, shared first-run guidance, troubleshooting and optional-integration dependency references in the README and AmigaGuide.
+- Simplify the README to an overview and quick start; keep detailed setup, troubleshooting and integration requirements in the manual, Help and dependency reference.
 
 - Remove the unused Preferences catalogue window and test-only parser linkage; retire obsolete packaged test scripts and duplicated build-status documentation.
 
