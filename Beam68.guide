@@ -1,18 +1,20 @@
 @database Beam68.guide
-@$VER: Beam68.guide 0.7 (30.11.2026)
+@$VER: Beam68.guide 0.8 (30.11.2026)
 @author "Beam68 contributors"
 @(c) "MIT License"
 @wordwrap
-@node MAIN "Beam68 0.7 - Manual"
+@node MAIN "Beam68 0.8 - Development manual"
 
-                    @{b}Beam68 0.7@{ub}
+                    @{b}Beam68 0.8 (in development)@{ub}
      A keyboard application launcher for AmigaOS 3.x
 
+  @{" New in 0.8         " link NEW08}  Search-line padding and browser tabs
   @{" New in 0.7         " link NEW07}  Search, retained downloads and notifications
   @{" New in 0.6         " link NEW06}  Feedback, ranking and unit conversion
   @{" Earlier 0.5        " link NEW05}  Completion and clipboard history
   @{" Introduction       " link INTRO}  What Beam68 does
   @{" Requirements       " link REQUIREMENTS}  What you need
+  @{" Dependencies       " link DEPENDENCIES}  Optional integrations
   @{" Installation       " link INSTALL}  Install, update, uninstall
   @{" First steps        " link FIRSTSTEPS}  Opening the launcher
 
@@ -51,7 +53,7 @@ Enter.
 It is written for real Amiga hardware: one program runs on every CPU from
 the 68000 to the 68060, it needs no MUI, ReAction, FPU or TCP/IP stack,
 it uses little memory, and it indexes your drawers in the background
-without slowing down the machine.
+while keeping the search window usable.
 
 Beam68 consists of:
 
@@ -69,10 +71,10 @@ Beam68 consists of:
   recommended.
 
   @{b}Any 680x0 CPU@{ub}.  A 68020 or faster with Fast RAM is recommended
-  for large indexes; a 68000 works fine with the default settings.
+  for larger indexes. The binaries target 68000 without an FPU.
 
-  @{b}Memory@{ub}: about 300 KB for the resident launcher with the default
-  512-entry index.
+  @{b}Memory@{ub}: depends on index size and enabled plugins. Start with
+  the default index limit and increase it only when needed.
 
 Optional:
 
@@ -86,6 +88,46 @@ Optional:
 
   @{b}WHDLoad@{ub} for game support.
 
+
+See @{"Optional dependencies" link DEPENDENCIES} for plugin requirements.
+
+@endnode
+
+@node DEPENDENCIES "Optional dependencies"
+@{b}Optional dependencies@{ub}
+
+The base launcher works offline. Fresh installs enable Calculator, Clock,
+Memory, File Finder, System Commands, and Assigns and Volumes. Other plugins
+start disabled; updates keep saved choices. Details shows local readiness,
+not a guarantee that an external server or application will succeed.
+
+Integration       Needed
+----------------  --------------------------------------------------
+Wikipedia         TCP/IP and configured curl with verified HTTPS.
+                  OpenURL is needed only for opening full articles.
+Aminet Browser    TCP/IP; archive handler for opening packages,
+                  MultiView for readmes. Open drawer and Install
+                  completion actions require workbench.library V44+.
+Music Library     Music files and a configured player command.
+                  A blank music drawer uses the main index roots.
+Music Controls    A supported player and its ARexx interface.
+WHDLoad           WHDLoad and installed games/support files.
+DOpus             Directory Opus with its configured ARexx port.
+ARexx Runner      RexxMast and configured macro/script paths.
+AmiHASS           A running, configured AmiHASS service connected
+                  to Home Assistant.
+Notifications     A running local AmiNotis service. Fresh installation
+                  detects it; explicit user choices stay preserved.
+Plugin import     C:LhA or C:UnZip for archives, or an unpacked drawer.
+
+Clipboard recording needs explicit opt-in, even after enabling its plugin.
+AmiNotis delivery is configured on Notifications; it is not another plugin.
+For browser reuse, enable the intended OpenURL profile and configure the
+browser's ARexx port. Native NetSurf, IBrowse, Amelinium and Tachyon have
+supported new-tab interfaces; other builds may differ. Custom URL commands
+retain their own behavior. Reading Wikipedia summaries needs no browser.
+
+Back: @{"Requirements" link REQUIREMENTS}, @{"Plugins" link PLUGINS}.
 @endnode
 
 @node INSTALL "Installation"
@@ -115,20 +157,31 @@ scripted installs use the Shell installer: @{b}Execute scripts/Install-Beam68@{u
 @endnode
 
 @node FIRSTSTEPS "First steps"
-@{b}First steps@{ub}
+@{b}Your first search@{ub}
 
-Start Beam68 (it starts automatically with Workbench if you chose so).
-No window opens: Beam68 waits in the background.
+1. Unpack the LHA and double-click Install. Novice handles the standard
+   setup and starts Beam68 in the background. Updates keep saved choices.
 
-Press @{b}Ctrl+Alt+Space@{ub}.  The launcher opens on the screen you are
-working on.  Type @{i}multi@{ui} and press Enter to start MultiView.
+2. Press your configured hotkey (Ctrl+Alt+Space by default). No window
+   opening automatically after installation is normal. Press F5 for
+   Preferences, or open SYS:Prefs/Beam68Prefs.
 
-The first start indexes SYS:Tools, SYS:Utilities, SYS:Prefs and
-SYS:System.  This runs in the background and is saved, so later starts
-are instant.  Add your own drawers, such as Work: or Games:, on the
-@{"Indexing page" link PREFS_INDEXING} of Beam68Prefs.
+3. On Indexing, add a drawer containing applications you want to find.
+   Check depth, icons/executables and exclusions. Use applies the current
+   session's choices; Save also retains them after restarting. The default
+   roots are SYS:Tools, SYS:Utilities, SYS:Prefs and SYS:System.
 
-Press the hotkey again or Esc to close the launcher.
+4. Let the background scan finish. Type an application name, choose a
+   result and press Enter. Try prefs: or =12*(3+4). Escape hides the window;
+   F1 opens command help. Your hotkey brings the launcher back.
+
+5. On Plugins, enable only the optional tools you want and check Settings.
+   Six essential local plugins start enabled. Network plugins start off.
+   Apply the main Preferences with Use or Save; plugin settings have their
+   own Save/Cancel window.
+
+Next: @{"Searching" link SEARCH}, @{"Keyboard" link KEYS},
+@{"Dependencies" link DEPENDENCIES}, @{"Troubleshooting" link TROUBLE}.
 
 @endnode
 
@@ -511,7 +564,8 @@ Select a directory and choose Drawer rules to inherit or override depth and
 file patterns. Apply stages changes; main Use/Save commits them. Cancel keeps
 the earlier rule. Empty patterns inherit; rules follow the exact root path.
 
-Changes to drawers are noticed automatically; F2 rebuilds the whole index.
+Changes to drawers are noticed automatically; F2 rescans the index.
+Shift+F2 rebuilds it from scratch.
 
 @{"Back to Preferences" link PREFS}
 The launcher shows the current drawer, scanned entries and indexed items.
@@ -741,26 +795,67 @@ Force it with @{b}Beam68 SAFE@{ub} or by creating ENV:Beam68/SafeMode.
 @endnode
 
 @node TROUBLE "Troubleshooting"
-@{b}Troubleshooting@{ub}
+@{b}Troubleshooting: symptom, check and action@{ub}
 
-@{b}Nothing happens when I press the hotkey.@{ub}
-  Check that Beam68 runs (Exchange lists it).  Another program may use the
-  same keys: choose a different hotkey on the General page.
+@{b}The hotkey does nothing.@{ub}
+  Check: Exchange lists Beam68, and the keys match saved settings.
+  Action: start Beam68 if needed; check General and shortcut conflicts.
+  Escape hides the window. F4 quits; start Beam68 again after quitting.
 
-@{b}A program is not found.@{ub}
-  Is its drawer listed on the Indexing page and within the depth?  Press F2
-  to rebuild the index.  "Index full" in the status line: raise MAX_ITEMS.
+@{b}No application results.@{ub}
+  Check: category/prefix, indexed drawer, depth, item types and exclusions.
+  Action: select All or clear the prefix, correct Indexing settings, then
+  press F2 to rescan. Shift+F2 rebuilds the index from scratch.
 
-@{b}Opening a drawer does nothing on OS 3.1.@{ub}
-  That needs workbench.library V44 (OS 3.1.4 or newer).
+@{b}A result is unavailable.@{ub}
+  Check: its volume is connected and the target still exists.
+  Action: reconnect it, then F2. A Workbench project can be icon-only;
+  its .info and configured default tool must remain available.
 
-@{b}A plugin times out.@{ub}
-  Raise the timeout on the Plugins page; after three failures a plugin is
-  quarantined - use Toggle to clear it.
+@{b}A plugin prefix is disabled or unavailable.@{ub}
+  Check: activation, Details/readiness and Settings on Plugins.
+  Action: enable it, install/start its dependency and apply Use or Save.
+  Check the reported error before increasing a timeout or retrying.
 
-@{b}Installing a plugin archive fails.@{ub}
-  Install C:LhA or C:UnZip from Aminet, or unpack the archive and drop the
-  plugin drawer on the Plugins page.
+@{b}Wikipedia cannot connect.@{ub}
+  Check: the specific DNS, connection, timeout, HTTPS or certificate error.
+  Action: check the network and curl path. For certificate failures, check
+  the clock and CA certificates; leave verification enabled, then Retry.
+
+@{b}An article opens another browser instance.@{ub}
+  Check: enabled OpenURL profiles and their ARexx ports.
+  Action: configure the intended running browser's supported interface.
+  Native NetSurf, IBrowse, Amelinium and Tachyon support new-tab requests.
+  Not every browser build exposes a reusable interface.
+
+@{b}Settings disappear after restarting.@{ub}
+  Check: whether the main Preferences used Use or Save.
+  Action: Save retains changes; Use is temporary. Each plugin settings
+  window has its own Save and Cancel controls.
+
+@{b}An Aminet archive opens but is not installed.@{ub}
+  Check: the archive handler and the package's own instructions.
+  Action: follow that package's installer. Beam68 opens the archive;
+  it does not automatically install its contents.
+
+@{b}No notification appears.@{ub}
+  Check: Notifications settings, running AmiNotis and its popup rules.
+  Action: enable delivery and the desired events. Downloads and manually
+  started indexing report completion/failure. Automatic scans and
+  cancellations stay quiet.
+
+@{b}Plugin archive import fails.@{ub}
+  Check: C:LhA or C:UnZip is installed for the selected archive format.
+  Action: install the tool, or unpack the archive and import its drawer.
+
+@{b}Opening a drawer does nothing on older systems.@{ub}
+  Check: workbench.library version.
+  Action: drawer opening requires V44 or later. Tools/projects can still
+  use Beam68's older-Workbench launch fallback.
+
+For help include the versions in Preferences About..., your OS, the exact
+message and steps. See @{"Dependencies" link DEPENDENCIES} and
+@{"Preferences" link PREFS} for setup.
 
 @endnode
 
@@ -922,4 +1017,51 @@ it again. Detection never starts or reconfigures the notification service.
 Network plugins remain optional and off by default. AmiNotis delivery follows
 the installation default described in the development additions.
 @{"Back to main" link MAIN}
+@endnode
+
+@node NEW08 "New in Beam68 0.8 (in development)"
+@{b}Beam68 0.8 development changes@{ub}
+
+The search line reserves the full font height, caret and lower padding even
+with compact mode or small result-row spacing. The prompt follows font metrics
+and shortens on narrow windows; long queries keep their caret in view. Category
+mouse targets move with the line.
+
+Wikipedia's Open article button reads enabled OpenURL browser profiles.
+It sends an acknowledged new-tab request to supported running browsers, without
+starting another instance after a rejected or unanswered request.
+OpenURL reuses browsers through their configured ARexx ports. For Amelinium,
+set the port to AMELINIUM and the new-window command to NEWTAB "%u" in OpenURL
+Preferences. OpenURL finds numbered ports such as AMELINIUM.1. Use the browser's
+documented command for other browsers. A wrong or missing port can still cause
+OpenURL to start another instance; Beam68 does not change global browser prefs.
+
+Wikipedia's summary window opens while downloading. Cancel or Escape stops the
+request; Retry tries again after a failure. The wrapped excerpt and attribution
+can be scrolled on screens as small as 320x200. Browser handoffs show completion
+or failure and prevent repeated pending requests. Acceptance by OpenURL does not
+confirm that the page loaded. Custom tools must respond to Ctrl+C.
+Tachyon uses port TACHYON and new-window command NEWTAB "%u".
+Native NetSurf uses port NETSURF and OPEN "%u" NEWTAB. IBrowse uses port IBROWSE
+and NEWBROWSER "%u". NetSurf SDL/MUI ports may have different interfaces.
+With no configured browser running, the selected OpenURL executable handles
+startup. AmiFire 0.9.617 has no validated ARexx tab-reuse interface.
+
+Indexed searches reuse matching prefixes and check their time budget in small
+batches while still checking for new input after every item.
+
+Issue 1: https://github.com/retrocs-org/beam68/issues/1
+Issue 2: https://github.com/retrocs-org/beam68/issues/2
+Wikipedia's Copy menu copies its full summary with source/licence attribution
+(Amiga+C), or just the article link (Amiga+L). Its controls and errors follow
+the system language; this is separate from the chosen article language.
+Request errors identify DNS, connection, timeout, HTTPS/certificate, server,
+storage and memory failures. Certificate verification remains enabled.
+Standard OpenURL bookmark commands share the acknowledged new-tab handoff.
+Custom URL commands retain their configured behavior.
+
+Icon-only Workbench projects (for example the Shell icon) can launch their
+default tool without a separate data file. Missing tool executables and
+disconnected volumes are still rejected.
+
 @endnode

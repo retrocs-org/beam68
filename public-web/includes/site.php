@@ -4,7 +4,11 @@ if (!defined('BEAM68_PAGE')) {
     http_response_code(404);
     exit;
 }
-const BEAM68_SITE_VERSION = '0.7';
+function published_release_tag(): ?string {
+    require_once __DIR__ . '/github-releases.php';
+    $data = release_page_data();
+    return $data['release']['tag'] ?? null;
+}
 function marketplace_catalog(): array {
     static $catalog;
     if ($catalog === null) {
@@ -37,7 +41,7 @@ function screenshot_image(string $file, string $class = '', bool $eager = false)
 }
 function page_start(string $title, string $description, string $page): void {
     header('Content-Type: text/html; charset=UTF-8');
-    $routes = ['home' => '', 'screenshots' => 'screenshots.php', 'download' => 'get.php', 'developers' => 'developers.php', 'source' => 'source.php', 'marketplace' => 'marketplace.php'];
+    $routes = ['home' => '', 'screenshots' => 'screenshots.php', 'download' => 'get.php', 'developers' => 'developers.php', 'source' => 'source.php', 'marketplace' => 'marketplace.php', 'help' => 'help.php'];
     $canonical = 'https://beam68.retrocs.org/' . $routes[$page];
     ?>
 <!doctype html>
@@ -61,6 +65,7 @@ function page_start(string $title, string $description, string $page): void {
 <a href="index.php"<?= $page === 'home' ? ' aria-current="page"' : '' ?>>Overview</a>
 <a href="screenshots.php"<?= $page === 'screenshots' ? ' aria-current="page"' : '' ?>>Screenshots</a>
 <a href="get.php"<?= $page === 'download' ? ' aria-current="page"' : '' ?>>Get Beam68</a>
+<a href="help.php"<?= $page === 'help' ? ' aria-current="page"' : '' ?>>Help</a>
 <a href="developers.php"<?= $page === 'developers' ? ' aria-current="page"' : '' ?>>Developers</a>
 <a href="source.php"<?= $page === 'source' ? ' aria-current="page"' : '' ?>>Source</a>
 <a href="marketplace.php"<?= $page === 'marketplace' ? ' aria-current="page"' : '' ?>>Plugins &amp; themes</a>
@@ -70,9 +75,7 @@ function page_start(string $title, string $description, string $page): void {
 <main id="main" class="site-main">
 <?php }
 function page_end(): void {
-    require_once __DIR__ . '/github-releases.php';
-    $data = release_page_data();
-    $tag = $data['release']['tag'] ?? null;
+    $tag = published_release_tag();
     ?>
 </main>
 <footer class="site-footer wrap"><span>Beam68<?php if ($tag !== null): ?> <?= escape($tag) ?><?php endif; ?> · Classic AmigaOS</span><span>Open source · MIT License</span><a href="#top">Back to top ↑</a></footer>

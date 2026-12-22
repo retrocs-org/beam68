@@ -12,7 +12,7 @@ application directory. JSON support is part of PHP; no extra extensions are
 required by the pages.
 
 Copy the contents of public-web/ to the web server document root, including
-index.php, screenshots.php, get.php, download.php, developers.php, source.php, marketplace.php,
+index.php, screenshots.php, get.php, download.php, help.php, developers.php, source.php, marketplace.php,
 validation.php and development.php (legacy redirects), includes/, images/, site.css,
 robots.txt and sitemap.xml. Configure the server to execute PHP files and use
 index.php as the directory index. Do not serve PHP files as plain text.
@@ -54,7 +54,7 @@ before running the complete suite.
 
 Release ZIPs stay outside this directory. The website ZIP contains the contents
 at its root for manual upload. Build scripts do not deploy the site or publish
-releases. Runtime compatibility limits remain in BUILD_STATUS.md.
+releases. Runtime compatibility limits and testing procedures are described in DEVELOPMENT.md.
 
 ## Marketplace
 
@@ -118,7 +118,7 @@ selection, read-only retry feedback, Aminet completion choices, optional AmiHASS
 scan controls, import review and plugin Restore defaults. The plugin list remains
 names and short descriptions only. Screenshots retain their original provenance;
 no new capture or current-layout claim is implied. Native test scope and remaining
-physical-machine limits are described on Source and in BUILD_STATUS.md.
+physical-machine limits are described on Source and in DEVELOPMENT.md.
 
 Website edits are prepared locally for manual upload; do not deploy automatically.
 
@@ -126,14 +126,13 @@ Website edits are prepared locally for manual upload; do not deploy automaticall
 completion, readiness checks, Aminet speed/ETA and optional session clipboard
 history. No deployment is performed by release preparation.
 
-## Footer release version
+## Published release labels
 
-Every page reads its footer version from the same validated GitHub latest-release
-snapshot and ten-minute cache as Get Beam68. The download body and footer share
-one snapshot per request. BEAM68_SITE_VERSION identifies the source documented
-by the overview; it never supplies the footer's published-release version.
-If no valid release or usable cache exists, the footer shows Beam68 without a
-version number rather than falling back to a hard-coded version.
+Homepage heading, download details and every footer use the same validated
+GitHub latest-release snapshot and cache. There is no separate site-version
+constant. If no valid release or usable cache exists, the heading and footer
+omit the version rather than substitute the source-tree version.
+
 
 The plugin list includes all 19 bundled manifests and current descriptions,
 including optional session clipboard history and Aminet transfer feedback.
@@ -146,3 +145,11 @@ application CHANGELOG.md, using the same Features, Enhancements and Bugs section
 Update it whenever website content, behavior or presentation changes. Version
 headings identify the application version covered by the site; deployment remains
 a separate manual step. Include changelog.md when copying public-web/ to the server.
+
+## Help content
+
+The overview shows six common FAQ answers. Help (help.php) provides the complete
+FAQ plus first-run, troubleshooting and dependency guidance. Both pages use
+source-controlled includes/faq.php; titles are escaped and answer markup is
+reviewed editorial HTML. Keep it aligned with README.md and Beam68.guide.
+New Help navigation and sitemap entries are included in the website archive.

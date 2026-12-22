@@ -38,6 +38,8 @@ def inventory(root):
         for key, value in variables.items():
             command = command.replace('$('+key+')', value)
         pending = [root/x for x in re.findall(r'(?:Plugins|src|sdk)/[^\s]+\.c', command)]
+        if root/'src/browser_handoff.c' in pending:
+            pending += list((root/'src/openurl_sdk').rglob('*.h'))
         pending += [p for p in manifest.parent.rglob('*') if p.is_file() and
                     p.name not in (name, 'version.c', '.DS_Store') and
                     p.suffix not in ('.uaem', '.o', '.pyc', '.lha', '.zip')]
@@ -69,7 +71,8 @@ def inventory(root):
 
 def generated(name, number):
     return ('/* Generated from PLUGIN_VERSION by scripts/plugin-versions.py. */\n'
-            'const char beam_plugin_version_tag[] = "$VER: '+name+' '+number+'";\n')
+            'const char beam_plugin_version_tag[] = "$VER: '+name+' '+number+'";\n'
+            'const char beam_plugin_version[] = "'+number+'";\n')
 
 
 def check(root, record, accept=False):

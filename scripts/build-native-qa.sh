@@ -52,3 +52,6 @@ make CC="$BEAM68_CC" CFLAGS="-O2 -m68000 -mcrt=nix20 -Wall -Wextra -Werror -Wno-
 "$BEAM68_CC" -O2 -m68000 -mcrt=nix20 -Wall -Wextra -Werror -Wno-pointer-sign -Iinclude -o build/EightFeaturesQA tests/native/features_runner_qa.c src/stack_guard.c
 
 "$BEAM68_CC" -O2 -m68000 -mcrt=nix20 -Wall -Wextra -Werror -Wno-pointer-sign -Iinclude -o build/Beam68NotificationsQA tests/native/notifications_qa.c src/aminotis_sdk/aminotis.c
+
+# Wikipedia's asynchronous command and small-screen summary behavior.
+make CC="$BEAM68_CC" CFLAGS="-O2 -m68000 -mcrt=nix20 -Wall -Wextra -Werror -Wno-pointer-sign" build/WikiQA

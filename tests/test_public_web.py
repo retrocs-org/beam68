@@ -4,6 +4,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 import json,struct,subprocess,os,shutil,tempfile,re
+import xml.etree.ElementTree as ET
+from html import escape as html_escape
 ROOT=Path(__file__).resolve().parents[1];WEB=ROOT/'public-web'
 PHP=os.environ.get('BEAM68_PHP') or shutil.which('php')
 assert PHP,'Install PHP CLI or set BEAM68_PHP to run the website checks'
@@ -30,7 +32,7 @@ fixture=json.loads(json.dumps(fixture).replace('0.1','0.2'))
 fixture_file=tempfile.NamedTemporaryFile(mode='w',suffix='.json')
 json.dump(fixture,fixture_file);fixture_file.flush()
 render_env=dict(os.environ,BEAM68_WEB_RELEASE_FIXTURE=fixture_file.name)
-for name in ('index.php','screenshots.php','get.php','developers.php','source.php','marketplace.php'):
+for name in ('index.php','screenshots.php','get.php','developers.php','source.php','marketplace.php','help.php'):
     result=subprocess.run([PHP,'-n','-d','display_errors=stderr',str(WEB/name)],check=True,capture_output=True,env=render_env)
     assert not result.stderr,result.stderr.decode()
     raw=result.stdout;assert raw.lower().startswith(b'<!doctype html>') and len(raw)<32000,name
@@ -43,6 +45,9 @@ for name in ('index.php','screenshots.php','get.php','developers.php','source.ph
     assert parser.canonical==[expected] and parser.current==[name],name
     if name not in ('index.php','screenshots.php'):assert b'https://github.com/retrocs-org/beam68' in raw,name
     assert b'BitSkim' not in raw and b'bitskim.' not in raw,name
+sitemap=ET.parse(WEB/'sitemap.xml')
+locations={x.text for x in sitemap.findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
+assert locations=={p.canonical[0] for p in pages.values()}
 for name,parser in pages.items():
     for href in parser.links+parser.assets:
         url=urlsplit(href)
@@ -105,7 +110,9 @@ for item in catalog['plugins']+catalog['themes']:
 assert {x['path'] for x in catalog['plugins']}=={str(p.parent.relative_to(ROOT)) for p in (ROOT/'Plugins').glob('*/*.plugin')}
 aminet=next(x for x in catalog['plugins'] if x['NAME']=='Aminet Browser')
 assert aminet['default_enabled'] is False and aminet['introduced']=='0.2'
-assert (ROOT/'VERSION').read_text().strip().encode() in rendered['index.php'] and b'19' in rendered['index.php']
+assert b'BEAM68 0.2 / CLASSIC AMIGAOS' in rendered['index.php']
+assert 'BEAM68_SITE_VERSION' not in (WEB/'includes/site.php').read_text()
+assert b'19' in rendered['index.php']
 assert all(x['NAME'].encode() in rendered['marketplace.php'] for x in catalog['plugins'])
 assert b'Aminet asks before downloading' in rendered['index.php']
 # Published website copy is independent of the next development version.
@@ -129,10 +136,11 @@ assert b'0.2 views' not in rendered['screenshots.php']
 
 assert b'Earlier versions &amp; additional themes' not in rendered['screenshots.php']
 assert all(shot.get('version')=='0.2' for shot in json.loads((WEB/'images/screenshots.json').read_text()))
-assert rendered['index.php'].count(b'<details>')>=25
+assert rendered['index.php'].count(b'<details>')==6
+assert rendered['help.php'].count(b'<details>')>=25
 for question in (b'Can I save and edit a local search?', b'Can I inspect a result before opening it?',
                  b'Can Beam68 send desktop notifications?', b'What if an update is interrupted?'):
-    assert question in rendered['index.php']
+    assert question in rendered['help.php'] and question not in rendered['index.php']
 assert b'wiki:Amiga' in rendered['index.php'] and b'whd:enigma' in rendered['index.php']
 
 assert not any('about' in shot['file'] for shot in json.loads((WEB/'images/screenshots.json').read_text()))
@@ -152,18 +160,36 @@ assert b'/releases/tag/0.2' not in rendered['index.php']
 assert b'In development' not in rendered['index.php']
 assert b'source' in rendered['get.php'] and b'published stable packages' in rendered['get.php']
 assert b'source' in rendered['marketplace.php']
-for label in (b'Keep useful searches close', b'Home Assistant with AmiHASS',
-              b'Can I stop an index scan?', b'Can I restore a plugin',
-              b'What happens when I import a plugin?', b'View readme'):
+for label in (b'Keep useful searches close', b'Home Assistant with AmiHASS'):
     assert label in rendered['index.php'],label
+overview_faq=rendered['index.php'].split(b'id="faq"',1)[1].split(b'</section>',1)[0]
+for label in (b'Can I stop an index scan?', b'Can I restore a plugin',
+              b'What happens when I import a plugin?', b'View readme'):
+    assert label in rendered['help.php'] and label not in overview_faq,label
+assert len(re.findall(b'<details>',rendered['index.php']))==6
+assert b'help.php' in rendered['index.php']
+for topic in ('first-run','troubleshooting','dependencies','setup','search','plugins','integrations'):
+    assert topic in pages['help.php'].anchors
+# The overview and Help share authored answers, so moving a question cannot lose it.
+faq_probe="define('BEAM68_PAGE',true); require "+json.dumps(str(WEB/'includes/site.php'))+"; require "+json.dumps(str(WEB/'includes/faq.php'))+"; echo json_encode(help_questions());"
+faqs=json.loads(subprocess.check_output([PHP,'-n','-r',faq_probe]))
+assert len({x['question'] for x in faqs})==len(faqs)
+assert sum(x['home'] for x in faqs)==6
+for item in faqs:
+    title=html_escape(item['question']).replace('&#x27;','&#039;').encode()
+    assert b'<summary>'+title+b'</summary>' in rendered['help.php']
+    if item['home']:assert b'<summary>'+title+b'</summary>' in rendered['index.php']
 assert b'SYSTEM integrations do not offer automatic typing previews' in rendered['developers.php']
-assert b'0.4 installation was upgraded to 0.5' in rendered['source.php']
+assert b'Disposable Workbench checks' in rendered['source.php']
+assert b'minimum-memory hardware' in rendered['source.php']
+assert b'DEVELOPMENT.md#checks' in rendered['source.php']
+assert all(b'BUILD_STATUS.md' not in page for page in rendered.values())
 assert b'release02-general.png' not in rendered['screenshots.php']
 clock=next(x for x in catalog['plugins'] if x['NAME']=='Clock')
 assert 'date' not in clock['DESCRIPTION'].lower()
 assert next(x for x in catalog['plugins'] if x['NAME']=='Wikipedia')['introduced']=='0.3'
 
-# Footer follows the public release fixture, independently of the source version.
+# Homepage and footer follow the same release snapshot, independently of source version.
 for name,raw in rendered.items():
     footer=raw.split(b'<footer ',1)[1]
     assert 'Beam68 0.2 · Classic AmigaOS'.encode() in footer,name
@@ -176,7 +202,16 @@ with tempfile.NamedTemporaryFile(mode='w',suffix='.json') as unavailable:
     footer=result.stdout.split(b'<footer ',1)[1]
     assert 'Beam68 · Classic AmigaOS'.encode() in footer
     assert ('Beam68 '+(ROOT/'VERSION').read_text().strip()).encode() not in footer
+    assert b'BEAM68 / CLASSIC AMIGAOS' in result.stdout
+    assert b'BEAM68 0.2 / CLASSIC AMIGAOS' not in result.stdout
+# A second version fixture catches labels accidentally pinned to a former release.
+with tempfile.NamedTemporaryFile(mode='w',suffix='.json') as future:
+    json.dump(json.loads(json.dumps(fixture).replace('0.2','9.3')),future);future.flush()
+    env=dict(os.environ,BEAM68_WEB_RELEASE_FIXTURE=future.name)
+    raw=subprocess.check_output([PHP,'-n',str(WEB/'index.php')],env=env)
+    assert b'BEAM68 9.3 / CLASSIC AMIGAOS' in raw
+    assert 'Beam68 9.3 · Classic AmigaOS'.encode() in raw
 assert b'remaining-time feedback' in plugin_section
 assert b'optional searchable session history' in plugin_section
 assert b'HippoPlayer, AmigaAMP and EaglePlayer 2' in plugin_section
-print('PASS: release-derived footer, unavailable-release fallback and current plugin descriptions')
+print('PASS: shared FAQ/Help, release-derived heading/footer, unavailable fallback and plugin descriptions')

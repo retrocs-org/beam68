@@ -4,6 +4,28 @@ Website changes are tracked separately from the application’s CHANGELOG.md in 
 Version headings correspond to the application version documented by the site;
 they do not indicate that the website has been deployed.
 
+## 0.8 (in development)
+
+### Bugs
+
+- Release the CurlHandle without the obsolete curl_close call, avoiding PHP 8.5 deprecation output during live release fetches.
+
+- Use the validated latest GitHub release for the homepage heading as well as downloads and footer; omit unknown versions instead of using a separate source-version constant.
+
+- Document launching icon-only Workbench projects through their default tools.
+
+- Link the application fixes for [browser article handling (#1)](https://github.com/retrocs-org/beam68/issues/1) and [search-line clipping (#2)](https://github.com/retrocs-org/beam68/issues/2), and update the Wikipedia plugin listing to 0.12.
+
+### Enhancements
+
+- Keep six common questions on the overview and share the full FAQ through a new Help page, with first-run steps, troubleshooting, dependency guidance, navigation and sitemap coverage.
+
+- Replace obsolete build-status links and dated compatibility claims with durable development/testing documentation.
+
+- Describe shared bookmark browser handoffs, translated Wikipedia controls, specific request errors and Copy actions; synchronize affected plugin versions.
+
+- Update Wikipedia plugin information for cancellable summaries and browser tab handoffs.
+
 ## Corrected 0.7 packages — 30 November 2026
 
 ### Enhancements

@@ -1,4 +1,7 @@
 #include <stddef.h>
+#include "command_job.h"
+#include "browser_command.h"
+#include "browser_handoff.h"
 /* Beam68 - lightweight app launcher for AmigaOS 3.x / Motorola 68000.
  * Uses Intuition, Commodities, DOS, Workbench and icon.library only.
  * No MUI, Reaction, AHI, FPU or TCP stack required.
@@ -651,10 +654,12 @@ static int plugin_files_pending(void)
         if (plugin_requests.serial[i] && plugin_request_file[i]) return 1;
     return 0;
 }
+static struct BeamCommandJob *browser_job;
+static char browser_query[sizeof(query)];
 static void arm_timer(void)
 {
     if (!timer_io || timer_pending ||
-        (!beam_notifications_busy() && !indexed_search_busy && !scan_active && !whd_index_busy && !whd_index_wanted && !plugin_job.active &&
+        (!browser_job && !beam_notifications_busy() && !indexed_search_busy && !scan_active && !whd_index_busy && !whd_index_wanted && !plugin_job.active &&
          !(outgoing_rexx.message && !outgoing_rexx.timed_out) && !notify_refresh_ticks &&
          !recovery_grace_ticks && !preview_ticks && !icon_preview_ticks && !plugin_health_flush_ticks && !plugin_files_pending())) return;
     timer_io->tr_node.io_Command=TR_ADDREQUEST;
@@ -1016,6 +1021,25 @@ static int available_result(const char *path)
     if(lock){UnLock(lock);return 1;}
     snprintf(status,sizeof(status),beam_str(MSG_RESULT_UNAVAILABLE),path);
     return 0;
+}
+
+/* An icon-only WBPROJECT is an object in its own right (e.g. Shell.info
+   launches SYS:System/CLI). Let Workbench resolve its default tool. Missing
+   WBTOOL executables, drawers and ordinary files still fail the stale guard. */
+static int available_launch_target(const char *path,int kind)
+{
+    BPTR lock=quiet_lock(path);int project=0;
+    if(lock){UnLock(lock);return 1;}
+    if(IconBase && (kind==BEAM_ITEM_WORKBENCH || kind==BEAM_ITEM_FILE || kind==BEAM_ITEM_GAME)){
+        struct Process *process=(struct Process *)FindTask(NULL);
+        APTR saved=process->pr_WindowPtr;struct DiskObject *icon;LONG error;
+        process->pr_WindowPtr=(APTR)-1;icon=GetDiskObject((STRPTR)path);error=IoErr();
+        process->pr_WindowPtr=saved;
+        if(icon){project=icon->do_Type==WBPROJECT;FreeDiskObject(icon);}
+        SetIoErr(error);
+    }
+    if(project)return 1;
+    snprintf(status,sizeof(status),beam_str(MSG_RESULT_UNAVAILABLE),path);return 0;
 }
 
 static int scan_push(const char *path,int depth,int root)
@@ -1882,7 +1906,7 @@ static void indexed_search_step(void)
     if(TimerBase)GetSysTime(&started);
     for (; job->cursor<job->count;) {
         if (worked && async_search_enabled && TimerBase &&
-            (worked>=32 || micros_since(&started)>=20000L ||
+            (worked>=32 || ((worked&3)==0 && micros_since(&started)>=16000L) ||
              (window && (SetSignal(0,0)&(1UL<<window->UserPort->mp_SigBit))))) break;
         i=job->cursor++;++worked;
         const struct BeamItem *it=&items[i];
@@ -2189,6 +2213,15 @@ static int inline_suggestion(char *out,unsigned int cap)
     n=(unsigned int)strlen(completed);if(prefix+n>=cap)return 0;
     memcpy(out,query,prefix);memcpy(out+prefix,completed,n+1);return 1;
 }
+static const char *query_prompt(struct RastPort *rp,int width)
+{
+    return TextLength(rp,(STRPTR)"BEAM68  >",9)>width/3?">":"BEAM68  >";
+}
+static int query_input_left(struct RastPort *rp,int width)
+{
+    const char *prompt=query_prompt(rp,width);
+    return window->BorderLeft+8+(int)TextLength(rp,(STRPTR)prompt,strlen(prompt))+12;
+}
 static void draw_query_input(struct RastPort *rp, int left, int top, int width)
 {
     int n=(int)strlen(query), x, i;
@@ -2247,9 +2280,17 @@ static int category_bar_height(void)
     int lh=launcher_lineheight(window->RPort);
     return window->Height-window->BorderTop-window->BorderBottom>=4*lh+20?lh+5:0;
 }
+/* The query starts six pixels below the border. Reserve its full glyph box,
+ * caret and lower padding independently of result-row spacing. */
+static int query_header_height(void)
+{
+    int height=launcher_lineheight(window->RPort)+4;
+    int minimum=(int)window->RPort->TxHeight+12;
+    return height>minimum?height:minimum;
+}
 static int result_top(void)
 {
-    return window->BorderTop+launcher_lineheight(window->RPort)+9+category_bar_height()+scan_banner_height();
+    return window->BorderTop+query_header_height()+5+category_bar_height()+scan_banner_height();
 }
 static int detailed_results(void)
 {
@@ -2315,7 +2356,7 @@ static void render_parts(int parts)
     }
     struct RastPort *rp;
     struct BeamLauncherPlugin *plugin;
-    int i, base, row, y, width, lineheight, reserved=0, result_width;
+    int i, base, row, y, width, lineheight, header, reserved=0, result_width;
     int shell_query,restart_kind,scope,browse_mode;
     const char *shell_command=NULL;
     char label[256], aux[256];
@@ -2327,18 +2368,20 @@ static void render_parts(int parts)
     width=window->Width-window->BorderLeft-window->BorderRight;
     base=window->BorderTop;
     lineheight=launcher_lineheight(rp);
+    header=query_header_height();
     SetDrMd(rp,JAM1);
     if (parts&BEAM_RENDER_HEADER) {
         SetAPen(rp,palette.background);
         RectFill(rp,window->BorderLeft,base,
-                 window->Width-window->BorderRight-1,base+lineheight+2);
+                 window->Width-window->BorderRight-1,base+header-2);
         SetAPen(rp,palette.text);
         draw_text(rp,window->BorderLeft+8,base+(int)rp->TxBaseline+6,
-                  "BEAM68  >",width-16);
-        draw_query_input(rp,window->BorderLeft+94,base+(int)rp->TxBaseline+6,width-105);
+                  query_prompt(rp,width),width-16);
+        {int left=query_input_left(rp,width);
+         draw_query_input(rp,left,base+(int)rp->TxBaseline+6,window->Width-window->BorderRight-left-12);}
         SetAPen(rp,palette.shadow);
-        Move(rp,window->BorderLeft+6,base+lineheight+3);
-        Draw(rp,window->Width-window->BorderRight-7,base+lineheight+3);
+        Move(rp,window->BorderLeft+6,base+header-1);
+        Draw(rp,window->Width-window->BorderRight-7,base+header-1);
     }
     if ((parts&BEAM_RENDER_HEADER) && timing_input_pending && !timing_header_done) {
         beam_latency_record(&timing_input,timing_elapsed(&timing_input_start));
@@ -2346,7 +2389,7 @@ static void render_parts(int parts)
     }
     if (!(parts&BEAM_RENDER_BODY)) return;
     SetAPen(rp,palette.background);
-    RectFill(rp,window->BorderLeft,base+lineheight+4,
+    RectFill(rp,window->BorderLeft,base+header,
              window->Width-window->BorderRight-1,
              window->Height-window->BorderBottom-1);
     plugin=query_plugin();
@@ -2359,7 +2402,7 @@ static void render_parts(int parts)
         static const int names[]={MSG_CATEGORY_ALL,MSG_CATEGORY_APPS,MSG_CATEGORY_FILES,MSG_CATEGORY_DRAWERS,MSG_CATEGORY_PLUGINS};
         int cell=(width-12)/5,active=beam_search_scope_parse(query,NULL);
         for(i=0;i<5;i++){
-            int x=window->BorderLeft+6+i*cell,top=base+lineheight+6;
+            int x=window->BorderLeft+6+i*cell,top=base+header+2;
             SetAPen(rp,active==i?palette.fill:palette.shadow);
             RectFill(rp,x,top,x+cell-3,top+lineheight-1);
             SetAPen(rp,active==i?palette.fill_text:palette.text);
@@ -3890,6 +3933,37 @@ static void result_inspect(const struct BeamItem *item,int preview)
 
 static void result_details(const struct BeamItem *item){result_inspect(item,0);}
 
+static int browser_start(const char *tool,const char *url)
+{
+    if(browser_job){beam_copy(status,beam_str(MSG_BROWSER_PENDING),sizeof(status));render();return 0;}
+    browser_job=AllocVec(sizeof(*browser_job),MEMF_PUBLIC|MEMF_CLEAR);
+    if(!browser_job){beam_copy(status,beam_str(MSG_BROWSER_MEMORY),sizeof(status));render();return 0;}
+    if(!beam_command_start_article(browser_job,tool,url)){
+        FreeVec(browser_job);browser_job=NULL;
+        beam_copy(status,beam_str(MSG_BROWSER_MEMORY),sizeof(status));render();return 0;
+    }
+    beam_copy(browser_query,query,sizeof(browser_query));
+    beam_copy(status,beam_str(MSG_BROWSER_OPENING),sizeof(status));render();arm_timer();return 1;
+}
+static void browser_poll(void)
+{
+    LONG result;int id;
+    static const int messages[]={MSG_BROWSER_SENT,MSG_BROWSER_CANCELLED,MSG_BROWSER_PENDING,
+        MSG_BROWSER_CLOSED,MSG_BROWSER_TIMEOUT,MSG_BROWSER_PROFILE,MSG_BROWSER_UNAVAILABLE,
+        MSG_BROWSER_SENT,MSG_BROWSER_REJECTED};
+    if(!browser_job || !beam_command_poll(browser_job,&result))return;
+    id=browser_job->notice_id;
+    if(result==0){
+        if(cfg.history){beam_history_record(&usage,browser_job->url);
+            if(usage.pending>=4)beam_history_save(&usage,BEAM_HISTORY_PATH);
+            bind_history_meta();}
+        beam_copy(status,beam_str(MSG_BROWSER_SENT),sizeof(status));
+        if(window && !strcmp(query,browser_query))hide_window();
+    }else if(id>0 && id<=BEAM_BROWSER_REJECTED)snprintf(status,sizeof(status),beam_str(messages[id]),result);
+    else snprintf(status,sizeof(status),beam_str(MSG_BROWSER_FAILED),result);
+    FreeVec(browser_job);browser_job=NULL;beam_browser_cleanup();
+    if(window)render();
+}
 static void launch_selected(void)
 {
     struct BeamItem *it;
@@ -3980,7 +4054,7 @@ static void launch_selected(void)
                 return;
             }
         }
-        if(!available_result(e->path)){render();return;}
+        if(!available_launch_target(e->path,e->kind)){render();return;}
         kind=(e->kind==BEAM_ITEM_VOLUME || e->kind==BEAM_ITEM_ASSIGN)?BEAM_ITEM_DRAWER:e->kind;
         if (kind==BEAM_ITEM_DRAWER && (dopus_options(),cfg.dopus_drawers) && dopus_show(e->path)) {
             hide_window(); return;
@@ -3998,7 +4072,7 @@ static void launch_selected(void)
         if (!result_count || selected<0 || selected>=result_count) return;
         r=&plugin_rows[results[selected]];
         if (r->kind==BEAM68_ROW_OPEN && r->value[0]) {
-            if(!available_result(r->value)){render();return;}
+            if(!available_launch_target(r->value,BEAM_ITEM_FILE)){render();return;}
             record_document(r->value,BEAM_ITEM_FILE);
             if (strchr(r->value,'"') || !workbench_open(r->value,BEAM_ITEM_FILE)) {
                 beam_copy(status,beam_str(MSG_WB_LAUNCH_FAILED),sizeof(status));
@@ -4025,7 +4099,7 @@ static void launch_selected(void)
         e=&browse[results[selected]];
         beam_copy(path,browse_dir,sizeof(path));
         if (!AddPart((STRPTR)path,(STRPTR)e->name,sizeof(path))) return;
-        if(!available_result(path)){render();return;}
+        if(!available_launch_target(path,e->kind)){render();return;}
         if (e->kind==BEAM_ITEM_DRAWER) { browse_enter(path); search_items(); render(); return; }
         record_document(path,e->kind);
         if (!workbench_open(path,e->kind)) {
@@ -4141,7 +4215,7 @@ static void launch_selected(void)
         beam_copy(query,saved,sizeof(query));query_cursor=(int)strlen(query);query_view_start=0;
         search_items();beam_copy(status,beam_str(MSG_QUERY_LOADED),sizeof(status));render();return;
     }
-    if(action_mode!=BEAM_ACTION_COPY && action_mode!=BEAM_ACTION_EXCLUDE && action_mode!=BEAM_ACTION_ARGS && !available_result(it->path)) {
+    if(action_mode!=BEAM_ACTION_COPY && action_mode!=BEAM_ACTION_EXCLUDE && action_mode!=BEAM_ACTION_ARGS && it->kind!=BEAM_ITEM_BOOKMARK && !available_launch_target(it->path,it->kind)) {
         render();return;
     }
     if (action_mode==BEAM_ACTION_DRAWER) {
@@ -4271,9 +4345,13 @@ static void launch_selected(void)
                 ok=beam_template_fill(cfg.module_command,"{file}",it->path,command,sizeof(command)) &&
                    beam_system(command,NULL,NULL,1)!=-1;
         }
-        else
+        else {
+            char tool[128];
+            if((!strncmp(it->path,"http://",7) || !strncmp(it->path,"https://",8)) &&
+               beam_browser_opener(cfg.url_command,tool,sizeof(tool))){browser_start(tool,it->path);return;}
             ok=beam_template_fill(cfg.url_command,"{url}",it->path,command,sizeof(command)) &&
                beam_system(command,NULL,NULL,1)!=-1;
+        }
         if (!ok) {
             beam_copy(status,beam_str(MSG_SOURCE_LAUNCH_FAILED),sizeof(status));
             render(); return;
@@ -5138,7 +5216,7 @@ static void handle_window_messages(void)
             selection_lost=0;selection_is_item=0;
         }
         if(cls==IDCMP_MOUSEBUTTONS && code==SELECTDOWN && args_item<0 && category_bar_height()){
-            int lh=launcher_lineheight(window->RPort),top=window->BorderTop+lh+6;
+            int lh=launcher_lineheight(window->RPort),top=window->BorderTop+query_header_height()+2;
             int width=window->Width-window->BorderLeft-window->BorderRight,cell=(width-12)/5;
             int x=mouse_x-window->BorderLeft-6;
             if(mouse_y>=top && mouse_y<top+lh && x>=0 && x<5*cell){
@@ -5594,6 +5672,7 @@ static void event_loop(void)
             WaitIO((struct IORequest *)timer_io);
             timer_pending=0;
             outgoing_rexx_poll();
+            browser_poll();
             beam_notifications_poll();
             if(indexed_search_busy) {
                 indexed_search_step();
@@ -5758,6 +5837,8 @@ static int beam_main(int argc,char **argv)
     timing_startup=(unsigned long)micros_since(&startup_time);
     event_loop();
 cleanup:
+    if(browser_job){beam_command_close(browser_job);FreeVec(browser_job);browser_job=NULL;}
+    beam_browser_cleanup();
     beam_notifications_close();
     async_search_enabled=0;indexed_search_busy=0;
     stop_clipboard_history(1);

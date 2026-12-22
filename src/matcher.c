@@ -38,10 +38,13 @@ static int word_char(int c)
  * substitution or adjacent transposition.  This is intentionally limited to
  * one edit: it catches ordinary typing slips without making short queries
  * noisy or allocating a Levenshtein matrix on a small Amiga stack. */
-static int one_edit(const char *a,int an,const char *b,int bn)
+static int one_edit(const char *a,int an,const char *b,int bn,int common)
 {
-    int i=0,j=0,edits=0;
+    int i,j,edits=0;
     if (an-bn>1 || bn-an>1) return 0;
+    if(common>an)common=an;
+    if(common>bn)common=bn;
+    i=j=common;
     while (i<an && j<bn) {
         if (lower_ascii((unsigned char)a[i])==lower_ascii((unsigned char)b[j])) {
             ++i; ++j; continue;
@@ -65,12 +68,14 @@ static int fuzzy_word_prefix(const char *needle,const char *haystack)
     while (needle[qn]) ++qn;
     if (qn<3) return 0;
     for (j=0;haystack[j];++j) {
-        int available=0,n;
+        int available=0,n,common=0;
         int boundary=(j==0 || !word_char((unsigned char)haystack[j-1]));
         if (!boundary) continue;
         while (available<qn+1 && word_char((unsigned char)haystack[j+available])) ++available;
+        /* The three one-edit lengths share this comparison prefix. */
+        while(common<qn && common<available && lower_ascii(needle[common])==lower_ascii(haystack[j+common]))++common;
         for (n=qn-1;n<=qn+1;n++) {
-            if (n>0 && available>=n && one_edit(needle,qn,haystack+j,n))
+            if (n>0 && available>=n && one_edit(needle,qn,haystack+j,n,common))
                 return 3000-j;
         }
     }
@@ -206,7 +211,7 @@ unsigned long beam_match_marks(const char *needle,const char *haystack)
             if (j && word_char((unsigned char)haystack[j-1])) continue;
             while (available<qn+1 && word_char((unsigned char)haystack[j+available])) ++available;
             for (n=qn-1;n<=qn+1;n++)
-                if (n>0 && available>=n && one_edit(needle,qn,haystack+j,n)) return span(j,n);
+                if (n>0 && available>=n && one_edit(needle,qn,haystack+j,n,0)) return span(j,n);
         }
     }
     n=0;                                                     /* subsequence */

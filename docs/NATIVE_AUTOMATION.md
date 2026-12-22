@@ -15,6 +15,10 @@ removes the copied OS and input profile. It does not stage QA into persistent
 Builds. Use a new output path. NAT is the default; transport fixtures are local.
 `--skip-build` is appropriate only for already rebuilt matching QA binaries.
 
+The `wikipedia` suite checks loading, cancellation, Retry, translated summary windows,
+Copy actions and allocation-failure recovery. See [browser handoff](BROWSER_HANDOFF.md)
+for optional real-browser and bookmark checks.
+
 The feature suite exercises result actions and details, named-search save/load,
 Preferences search and drawer rules, three small-screen layouts, plugin settings,
 Aminet resume choices and real native HTTP loopback fixtures. Notifications are

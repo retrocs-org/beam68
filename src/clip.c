@@ -42,21 +42,20 @@ static void clip_close(struct IOClipReq *io,struct MsgPort *port)
 
 int beam_clip_write(const char *text)
 {
-    static UBYTE data[300];
-    struct MsgPort *port;
-    struct IOClipReq *io;
-    ULONG len=(ULONG)strlen(text),total=20+len+(len&1);
-    int ok;
-    if (total>sizeof(data) || !(io=clip_open(&port))) return 0;
-    memcpy(data,"FORM",4); put32(data+4,total-8); memcpy(data+8,"FTXTCHRS",8);
-    put32(data+16,len); memcpy(data+20,text,len); if (len&1) data[20+len]=0;
-    io->io_Command=CMD_WRITE; io->io_Data=(STRPTR)data; io->io_Length=total;
-    io->io_Offset=0; io->io_ClipID=0;
-    ok=timed_io(io);
-    io->io_Command=CMD_UPDATE; io->io_Data=NULL; io->io_Length=0;
-    if (!timed_io(io)) ok=0;
-    clip_close(io,port);
-    return ok;
+    UBYTE head[20],pad=0;
+    struct MsgPort *port;struct IOClipReq *io;
+    ULONG len,total;int ok;
+    if(!text)return 0;
+    len=(ULONG)strlen(text);if(len>65536UL)return 0;
+    total=20+len+(len&1);
+    if(!(io=clip_open(&port)))return 0;
+    memcpy(head,"FORM",4);put32(head+4,total-8);memcpy(head+8,"FTXTCHRS",8);put32(head+16,len);
+    io->io_Command=CMD_WRITE;io->io_Data=(STRPTR)head;io->io_Length=20;io->io_Offset=0;io->io_ClipID=0;
+    ok=timed_io(io) && io->io_Actual==20;
+    if(ok && len){io->io_Data=(STRPTR)text;io->io_Length=len;io->io_Offset=20;ok=timed_io(io) && io->io_Actual==len;}
+    if(ok && (len&1)){io->io_Data=(STRPTR)&pad;io->io_Length=1;io->io_Offset=20+len;ok=timed_io(io) && io->io_Actual==1;}
+    if(ok){io->io_Command=CMD_UPDATE;io->io_Data=NULL;io->io_Length=0;ok=timed_io(io);}
+    clip_close(io,port);return ok;
 }
 
 int beam_clip_read(char *out,unsigned int cap)
@@ -80,10 +79,9 @@ int beam_clip_read(char *out,unsigned int cap)
             len=get32(chunk+4); remaining-=8;
             if (!memcmp(chunk,"CHRS",4)) {
                 n=len<cap-1?len:cap-1;
-                if (n>sizeof(buf)) n=sizeof(buf);
-                io->io_Command=CMD_READ; io->io_Data=(STRPTR)buf; io->io_Length=n;
+                io->io_Command=CMD_READ; io->io_Data=(STRPTR)out; io->io_Length=n;
                 if (n && timed_io(io) && io->io_Actual==n) {
-                    memcpy(out,buf,n); out[n]=0; ok=1;
+                    out[n]=0; ok=1;
                 }
             }
             if (!ok) {

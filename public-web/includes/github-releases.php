@@ -59,7 +59,8 @@ function release_fetch(string $etag = ''): array {
             }]);
         $ok = curl_exec($handle);
         if ($ok !== false) $status = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        curl_close($handle);
+        // CurlHandle is an object on supported PHP versions; release it normally.
+        unset($handle);
     } elseif (in_array(strtolower((string)ini_get('allow_url_fopen')), ['1','on','true','yes'], true) && extension_loaded('openssl')) {
         $context = stream_context_create(['http' => ['method' => 'GET', 'header' => implode("\r\n", $headers),
             'timeout' => 4, 'ignore_errors' => true, 'follow_location' => 0],
@@ -149,7 +150,7 @@ function latest_release(?callable $fetch = null, ?string $directory = null, ?int
 }
 
 function release_page_data(): array {
-    // Downloads and footer share one validated snapshot per HTTP request.
+    // Homepage, downloads and footer share one validated snapshot per request.
     static $data;
     if ($data !== null) return $data;
     // Fixtures are a CLI-only test input, never a web request parameter or URL.

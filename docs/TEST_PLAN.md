@@ -2,7 +2,8 @@
 
 Use an isolated AmigaOS test installation and independent copies of settings.
 Record the tested build, OS version, screen mode and available memory.
-See BUILD_STATUS.md for completed checks and outstanding coverage.
+See [development checks](../DEVELOPMENT.md#checks) for automation and coverage limits.
+Record outcomes against the exact tested inputs; this plan is not a pass/fail report.
 
 For unattended real-package installation, upgrade and both uninstall paths, use
 [INSTALLER_AUTOMATION.md](INSTALLER_AUTOMATION.md). Run it only through its
@@ -981,3 +982,70 @@ The native feature fixture exercises this with a watched private cache drawer.
 - Preserve explicit notification values copied from portable settings. Confirm
   both GUI and Shell installation behave consistently and do not start or
   reconfigure AmiNotis.
+
+## 0.8 reported browser and font issues
+
+- Issue #2: compare the production renderer's query pixels with an unobstructed
+  drawing of "Amiga gypq". Check header-only and body redraws at minimum row
+  spacing and in compact mode, plus category hit targets on 640x200/400 screens.
+- Issue #1: build optional `build/Beam68WikipediaBrowserQA` using the included
+  public-domain OpenURL headers. Run `scripts/run-browser-qa.py --browser contract`
+  with the public OpenURL runtime in its private inputs directory. Check numbered
+  port reuse, correctly identified ARexx delivery, rejection feedback, cancellation,
+  late replies, duplicate blocking, closed-browser fallback and missing opener
+  errors. The test restores its disposable profile and never changes the desktop.
+
+## 0.8 Wikipedia and search-layout regressions
+
+- Build native QA, then run `scripts/run-native-qa.py --suite wikipedia --output`
+  with a new report directory. It uses a local command fixture, without Internet
+  requests, to exercise immediate summary display, cancellation of a renamed
+  command task, Retry, failed/successful browser handoffs, duplicate guards,
+  wrapped attribution and cleanup on a 320x200 public screen.
+- The native feature suite compares search-line pixels with an unobstructed
+  reference at minimum row spacing and in compact mode. Its font matrix includes
+  Topaz 9 and proportional Helvetica 15, accented Latin-1 text, long queries and
+  resizing between 620 and 320 pixels.
+- Optional `build/Beam68WikipediaBrowserQA` uses the official OpenURL SDK/runtime
+  and a simulated browser port. Optional `build/Beam68WikipediaRealBrowserQA`
+  additionally needs privately obtained Amelinium, Tachyon and AmiFire binaries,
+  the local BrowserHTTPFixture and the official OpenURL runtime. Native NetSurf
+  and IBrowse checks also need their packaged resources and public AmiSSL 6
+  dependencies in the private guest. Never ship
+  these external test applications in Beam68 packages or alter desktop profiles.
+- Compare baseline/current lowend suite reports. Record total search time, worst
+  cooperative slice and typing during scanning; timings vary with host load and
+  do not represent a fixed real-hardware latency guarantee.
+
+The browser tests can be repeated with `scripts/run-browser-qa.py`; see
+[BROWSER_HANDOFF.md](BROWSER_HANDOFF.md) for private input layout and scope.
+
+## Additional 0.8 polish regressions
+
+- Use `--browser bookmarks` for the actual launcher URL path: no filesystem lock
+  on HTTP URLs, asynchronous new-tab delivery, duplicate blocking, rejection and
+  successful retry. Custom commands/flags and non-HTTP schemes retain their
+  configured behavior; portable tests check standard-template recognition.
+- The contract suite fails worker creation, passive reply-port allocation and
+  ARexx packet creation, then checks successful subsequent requests and no second
+  browser launch. These hooks are compiled only into QA programs.
+- Wikipedia QA fails each acquisition stage through the menu, window and font,
+  compares free memory after warmed repeated failures and verifies reopening.
+  It loads German/Swedish catalogs explicitly and opens the translated 320x200 UI.
+- Copy the entire displayed summary and compare clipboard bytes, including source
+  and licence text; copy the URL separately. Never silently truncate the excerpt.
+- Check curl exit categories (DNS/proxy, connection, timeout, TLS/certificates,
+  HTTP, local writes, memory and maximum size), Retry and cancellation cleanup.
+  Compare the actual downloader User-Agent to generated PLUGIN_VERSION metadata.
+
+## 0.8 icon-only Workbench availability
+
+- Create a WBPROJECT .info with no matching data file and a known WBStartup
+  receiver as default tool. The actual launcher must start it and pass the project
+  argument. Exercise indexed, file/plugin and drawer-browse availability paths.
+- An orphan WBTOOL .info must not make its missing executable available. Removing
+  a project's .info must also invalidate its cached entry. Raw Run with arguments
+  checks must still require the executable/data path.
+- Probe an unassigned volume without requesters and verify pr_WindowPtr is restored.
+- Confirm the real SYS:System/Shell icon-only project is accepted by Workbench.
+  Run only in a disposable guest; its shell process ends when that guest closes.

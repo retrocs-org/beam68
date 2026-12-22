@@ -97,8 +97,6 @@ Plugins/AminetBrowser/AminetBrowser.guide
 scripts/Beam68Status.rexx
 scripts/Beam68Responsiveness.rexx
 scripts/Install-Beam68
-scripts/Run-Runtime-Test
-scripts/Run-Music-Test
 "
 
 echo "Beam68: rebuilding classic AmigaOS binaries..."
@@ -130,5 +128,5 @@ done
 
 echo "Beam68: staged AmigaOS $(cat "$project_root/VERSION") runtime package in:"
 echo "$application_dir"
-echo "With the amigaos-dev_020 profile, run Bin:Beam68/Beam68 or"
-echo "CD Bin:Beam68 and Execute scripts/Install-Beam68."
+echo "Open the Beam68 drawer and double-click Install, or"
+echo "Execute scripts/Install-Beam68 from that drawer."

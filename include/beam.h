@@ -1,7 +1,7 @@
 #ifndef BEAM68_H
 #define BEAM68_H
 /* Release version, compared against a plugin manifest's MIN_BEAM68. */
-#define BEAM68_VERSION "0.7"
+#define BEAM68_VERSION "0.8"
 #define BEAM68_VERSION_DATE "30.11.2026"
 #define BEAM_MAX_DIRS 16
 #define BEAM_DEPTH_INHERIT -2

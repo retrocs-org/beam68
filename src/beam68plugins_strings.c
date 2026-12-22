@@ -103,4 +103,62 @@ const char *const beam68plugins_strings[BEAM68PLUGINS_STRING_COUNT]={
     "Discard|Cancel", /* PLMSG_AMINET_PARTIAL_BUTTONS */
     "Aminet download complete", /* PLMSG_DOWNLOAD_NOTIFY_OK */
     "Aminet download failed", /* PLMSG_DOWNLOAD_NOTIFY_ERROR */
+    "Set a full curl executable path in Wikipedia Settings.", /* PLMSG_WIKI_TOOL */
+    "Cannot create a temporary Wikipedia download drawer.", /* PLMSG_WIKI_TEMP */
+    "Wikipedia search is too long; try fewer words.", /* PLMSG_WIKI_LONG */
+    "Cannot start the Wikipedia downloader.", /* PLMSG_WIKI_START */
+    "Wikipedia request cancelled.", /* PLMSG_WIKI_CANCELLED */
+    "Wikipedia request failed. Check the connection and curl path, then Retry.", /* PLMSG_WIKI_NETWORK */
+    "Cannot resolve Wikipedia or the proxy. Check DNS and network settings, then Retry.", /* PLMSG_WIKI_DNS */
+    "Cannot connect to Wikipedia. Check the network or proxy, then Retry.", /* PLMSG_WIKI_CONNECT */
+    "Wikipedia request timed out. Check the connection, then Retry.", /* PLMSG_WIKI_TIMEOUT */
+    "Cannot establish HTTPS. Check curl and AmiSSL support, then Retry.", /* PLMSG_WIKI_TLS */
+    "Certificate verification failed. Check the clock and CA certificates; keep verification enabled.", /* PLMSG_WIKI_CERT */
+    "Wikipedia returned an HTTP error. The page may be unavailable; try again later.", /* PLMSG_WIKI_HTTP */
+    "Cannot save the response. Check free space and access to T:, then Retry.", /* PLMSG_WIKI_WRITE */
+    "Not enough memory for the request. Close other programs, then Retry.", /* PLMSG_WIKI_MEMORY */
+    "Wikipedia response exceeds the 64 KB limit. Try a more specific search.", /* PLMSG_WIKI_SIZE */
+    "Wikipedia returned an invalid or oversized response. Retry the request.", /* PLMSG_WIKI_RESPONSE */
+    "Invalid Wikipedia article.", /* PLMSG_WIKI_INVALID */
+    "Not enough memory to open Wikipedia.", /* PLMSG_WIKI_OOM */
+    "A Wikipedia summary is already open. Close it before opening another.", /* PLMSG_WIKI_ALREADY */
+    "Cannot open the Wikipedia summary window.", /* PLMSG_WIKI_OPEN_FAILED */
+    "Open article", /* PLMSG_WIKI_OPEN_ARTICLE */
+    "Open", /* PLMSG_WIKI_OPEN */
+    "Retry", /* PLMSG_WIKI_RETRY */
+    "Cancel", /* PLMSG_WIKI_CANCEL */
+    "Close", /* PLMSG_WIKI_CLOSE */
+    "Copy", /* PLMSG_WIKI_COPY */
+    "Summary", /* PLMSG_WIKI_COPY_SUMMARY */
+    "Article link", /* PLMSG_WIKI_COPY_LINK */
+    "Summary and attribution copied.", /* PLMSG_WIKI_COPIED_SUMMARY */
+    "Article link copied.", /* PLMSG_WIKI_COPIED_LINK */
+    "Could not update the clipboard.", /* PLMSG_WIKI_COPY_FAILED */
+    "Wikipedia - Loading summary...", /* PLMSG_WIKI_TITLE_LOADING */
+    "Loading Wikipedia summary...\n\nCancel stops this request.", /* PLMSG_WIKI_LOADING_BODY */
+    "Loading summary...", /* PLMSG_WIKI_LOADING */
+    "Wikipedia summary loading.", /* PLMSG_WIKI_ACK */
+    "Cannot start request. Check Wikipedia Settings, then Retry.", /* PLMSG_WIKI_START_FAILED */
+    "Cancelling request...", /* PLMSG_WIKI_CANCELLING */
+    "Opening article in browser...", /* PLMSG_WIKI_OPENING */
+    "Cannot start OpenURL. Check the executable in Wikipedia Settings.", /* PLMSG_WIKI_OPENER */
+    "%s\n\n%s\n\nSource: Wikipedia contributors\n%s\nText: CC BY-SA 4.0\nhttps://creativecommons.org/licenses/by-sa/4.0/\nExcerpt shortened; unsupported display characters replaced.", /* PLMSG_WIKI_ATTRIBUTION */
+    "Summary loaded. Open reads the full article in your browser.", /* PLMSG_WIKI_LOADED */
+    "No article summary is available for this result.", /* PLMSG_WIKI_NO_SUMMARY */
+    "Request failed or no summary available. Retry or Close.", /* PLMSG_WIKI_FAILED */
+    "OpenURL failed (code %ld). Check OpenURL Prefs.", /* PLMSG_WIKI_BROWSER_FAILED */
+    "Article sent to browser.", /* PLMSG_WIKI_SENT */
+    "Invalid Wikipedia language.", /* PLMSG_WIKI_LANGUAGE */
+    "Invalid Wikipedia article number.", /* PLMSG_WIKI_NUMBER */
+    "Use wiki:Amiga, select a result, then Enter again for its summary.", /* PLMSG_WIKI_USAGE */
+    "Wikipedia search is too long or invalid.", /* PLMSG_WIKI_SEARCH_INVALID */
+    "No matching Wikipedia articles found. Try another search.", /* PLMSG_WIKI_NO_RESULTS */
+    "Browser wait cancelled. The request may still be opening.", /* PLMSG_BROWSER_CANCELLED */
+    "An earlier browser request is still awaiting a reply.", /* PLMSG_BROWSER_PENDING */
+    "The browser closed before delivery. Try again.", /* PLMSG_BROWSER_CLOSED */
+    "Browser did not reply. The request may still be opening.", /* PLMSG_BROWSER_TIMEOUT */
+    "Set a new-tab command for this browser in OpenURL Prefs.", /* PLMSG_BROWSER_PROFILE */
+    "ARexx is unavailable. Check the browser setup.", /* PLMSG_BROWSER_UNAVAILABLE */
+    "Link sent to the existing browser.", /* PLMSG_BROWSER_SENT */
+    "Browser rejected request (code %ld). Check OpenURL Prefs.", /* PLMSG_BROWSER_REJECTED */
 };

@@ -51,8 +51,6 @@
 #include "stack_guard.h"
 #include "plugin_install.h"
 #include "prefs_locale.h"
-#include "preset.h"
-#include "catalogue_window.h"
 #include <libraries/locale.h>
 #include <proto/locale.h>
 #include "plugin_package.h"

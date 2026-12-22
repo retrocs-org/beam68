@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create one Beam68 0.1 archive containing code and public-web together."""
+"""Create a versioned Beam68 project archive containing code and public-web."""
 
 from pathlib import Path
 import os

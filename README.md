@@ -1,13 +1,35 @@
-# Beam68 0.7
+# Beam68
 
-This source tree contains Beam68 0.7. The website identifies the latest published download.
-
-A keyboard-driven application launcher for classic AmigaOS, with a resident
-Commodities hotkey and a separate native Preferences application.
+A keyboard-driven application launcher for classic AmigaOS. Press your hotkey,
+find an application, file or drawer, and press Enter. Beam68 stays ready in the
+background, with a separate native Preferences application and optional plugins.
 
 [Website](https://beam68.retrocs.org/) ·
-[Downloads](https://beam68.retrocs.org/download.php) ·
+[Downloads](https://beam68.retrocs.org/get.php) ·
+[Help](https://beam68.retrocs.org/help.php) ·
 [Source](https://github.com/retrocs-org/beam68)
+
+This checkout contains **0.8 in development**. See the [changelog](CHANGELOG.md)
+for changes; the website's download page identifies the published packages.
+
+## Quick start
+
+1. Unpack the LHA and double-click **Install**. Novice handles the standard setup
+   and starts Beam68 in the background. Updates retain your saved choices.
+2. Press your configured shortcut, **Ctrl+Alt+Space** by default. Press **F5**
+   to open Preferences; you can also open **SYS:Prefs/Beam68Prefs**.
+3. In **Indexing**, add a drawer containing your applications. Check depth and
+   which item types are included. **Use** applies changes for this session;
+   **Save** also keeps them after a restart. Let the background scan finish.
+4. Type an application's name, select a result and press **Enter**. Try `prefs:`
+   or `=12*(3+4)`. **Escape** hides the launcher; **F1** opens command help.
+5. In **Plugins**, enable only the optional tools you want and check their
+   **Settings**. Six essential local plugins start enabled; network plugins
+   start disabled. Apply the main Preferences with **Use** or **Save**.
+
+See [installation](#install), [everyday use](#everyday-use),
+[optional dependencies](#optional-dependencies) and
+[troubleshooting](#troubleshooting) for the details.
 
 ## Features
 
@@ -38,18 +60,36 @@ AmigaOS 3.0 or later and a Motorola 68000 or later CPU. The binaries target
 depends on the index size and enabled plugins.
 
 Opening drawers through Workbench requires workbench.library V44 or later.
-Optional integrations require their corresponding applications, such as
-WHDLoad, OpenURL, Directory Opus or a supported music player. Aminet Browser
-requires an active TCP/IP stack; its installation action opens downloaded archives
-with your archive handler so you can follow the package's own installer. See
-[build status](BUILD_STATUS.md) for testing coverage and outstanding hardware checks.
+The base launcher works offline. Optional integrations have the requirements
+below; enable them separately in Preferences. See the
+[testing documentation](DEVELOPMENT.md#checks) for coverage and hardware limits.
 
-Wikipedia uses a configured curl executable with verified HTTPS support for
-searches and article summaries. OpenURL is needed only to open a full article.
-See [Wikipedia](Plugins/Wikipedia/README.md) for commands and settings.
+## Optional dependencies
 
-For Aminet commands, configuration and installation behavior, see
-[Aminet Browser](docs/AMINET_BROWSER.md).
+| Tool or integration | Needed | Fresh install |
+| --- | --- | --- |
+| Calculator, Clock, Memory, File Finder, System Commands, Assigns and Volumes | Included; no external application | Enabled |
+| Clipboard Tools, Date Utilities, Task Manager, Workbench Windows, Developer Tools | Included; clipboard recording requires explicit opt-in | Disabled |
+| Wikipedia | TCP/IP and a configured curl executable with verified HTTPS support; OpenURL for full articles | Disabled |
+| Aminet Browser | TCP/IP; an archive handler for opening packages; MultiView for readmes; V44+ for Open drawer and Install actions | Disabled |
+| Music Library | Music files and a configured player command; blank music drawer uses the main indexing roots | Disabled |
+| Music Controls | A supported running player and its ARexx interface | Disabled |
+| WHDLoad | WHDLoad and installed game files; some games need their own support files | Disabled |
+| DOpus | Directory Opus with the configured ARexx port | Disabled |
+| ARexx Runner | RexxMast and configured macro/script paths | Disabled |
+| AmiHASS | A running, configured AmiHASS service connected to Home Assistant | Disabled |
+| AmiNotis notifications | A running local AmiNotis service; its popup rules still apply | Detected on fresh installation; explicit choices are preserved |
+
+Plugin **Details** shows local readiness; **Settings** configures the integration.
+A Ready status does not establish that an external server or application will
+complete a request. Notifications are an integration, not a bundled plugin.
+
+See [Wikipedia settings](Plugins/Wikipedia/README.md),
+[browser profiles and compatibility](docs/BROWSER_HANDOFF.md),
+[Aminet Browser](docs/AMINET_BROWSER.md), and [Preferences](docs/PREFERENCES.md).
+Standard OpenURL bookmark commands reuse supported running browsers; custom URL
+commands retain their configured behavior. AmigaOS plugin-archive import needs
+C:LhA or C:UnZip, or an already unpacked plugin drawer.
 
 ## Install
 
@@ -115,6 +155,25 @@ launcher answers its readiness check. If an update is interrupted, run the
 installer again with the same destination to restore the previous files before
 retrying. Normal startup is blocked while the journal is pending. Conflicting
 edits are preserved separately; see [update recovery](docs/INSTALLER_AUTOMATION.md).
+
+## Troubleshooting
+
+| Symptom | Check | Action |
+| --- | --- | --- |
+| The hotkey does nothing | Beam68 is running in Exchange; the shortcut matches saved settings | Start Beam68 if needed; check General and conflicts with another program. Escape hides the window; F4 quits it. |
+| No application results | Category/prefix, indexed drawer, depth, item types and exclusions | Select All or clear the prefix, correct Indexing settings, then press F2 to rescan. Shift+F2 rebuilds from scratch. |
+| A result is unavailable | The volume is connected and the target still exists | Reconnect it and press F2. Workbench projects can be icon-only: their .info and default tool must remain available. |
+| A plugin prefix is disabled or unavailable | Its activation and Details/readiness | Enable it in Plugins, configure Settings and apply Use or Save. Install/start the required dependency. |
+| Wikipedia cannot connect | The reported DNS, connection, timeout, HTTPS or certificate error | Check the network and curl path. For certificate errors, check the clock and CA certificates; keep verification enabled, then Retry. |
+| An article opens another browser instance | The enabled OpenURL profile and supported ARexx port | Follow the [browser setup](docs/BROWSER_HANDOFF.md); not every browser build exposes a reusable interface. |
+| Settings disappear after restarting | Whether the main Preferences used Use or Save | Use is temporary. Save keeps changes. Individual plugin settings have their own Save/Cancel window. |
+| An Aminet archive opens but is not installed | Archive handler and the package's own instructions | Beam68 opens the archive; follow its installer. It does not automatically install the contents. |
+| No notification appears | Notifications settings, running AmiNotis and its rules | Enable delivery and the desired events. Only downloads and manually started indexing report completion/failure; cancellations and automatic scans stay quiet. |
+
+Press **F1** for command help or open **Beam68.guide** for the full manual.
+The website's [Help page](https://beam68.retrocs.org/help.php) has setup and
+integration answers. If reporting a problem, include the app/running versions
+from Preferences **About...**, your OS and the exact message and steps.
 
 ## Preferences
 

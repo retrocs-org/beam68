@@ -1,42 +1,28 @@
-## Corrected packages — 30 November 2026
-
-- Stop fresh-install indexing loops by leaving an identical on-disk index cache untouched, so its watched drawer does not trigger another cache rewrite.
-- Keep the last complete rows visible during same-query background ranking and defer selection-loss checks until ranking completes.
-- Do not attach old result selections to newly typed text; block actions while a removed row has no valid selection.
-- Fresh GUI and Shell installations detect an already running local AmiNotis service and initialize notification delivery accordingly. Preserve retained settings and explicit on/off choices; Preferences can still disable delivery.
-
-## Features
-
-- Optionally send download results and manually requested indexing results to the local AmiNotis service using its asynchronous v2 SDK. Keep startup/automatic scans and cancellations quiet; respect AmiNotis notification rules.
-
-- Edit saved-search names and queries in a separate Apply/Cancel dialog while preserving their groups and order.
-- Preview the first 4 KB of recognised local text files from the action menu on screens taller than 225 lines; reject binary controls and never execute Guide directives.
-- List retained Aminet transfers with `aminet:partials`, inspect their location and byte counts, resume a selected slot, or explicitly discard it while preserving completed archives.
-
-- Find Preferences settings and plugins with Find settings or Ctrl+F, then jump to their page without losing pending edits.
-- Open result Details to inspect the full path, size, modified date and match reason without launching it.
-- Save named local searches with Ctrl+S or Save search; opening a saved search loads its query without executing it.
-- Override depth and file patterns for individual indexed drawers, with explicit inheritance from shared defaults.
-- Resume interrupted Aminet downloads explicitly when the server supplies a matching strong validator; offer Keep partial, Resume, Restart and Discard choices.
+Beam68 0.8 — in development.
 
 ## Bugs
 
-- Preserve repeated favorites saves when a backup name is occupied, and avoid writing twice through ENV aliases of ENVARC.
-- Check destination availability, write protection and free space before stopping the installed launcher or copying an update.
-- Allocate result-details text only while its window is open to limit resident memory use.
+- Allow icon-only Workbench projects to launch without misidentifying their absent data file as an unavailable volume.
 
-## Enhancements
+- Reuse configured running browsers when opening Wikipedia articles, with new-tab requests. ([#1](https://github.com/retrocs-org/beam68/issues/1))
+- Fix clipped text in the search line. ([#2](https://github.com/retrocs-org/beam68/issues/2))
 
-- Give notification settings their own Notifications section in Preferences, with direct sidebar navigation, settings-search access and localized event/dependency guidance.
+### Enhancements
 
-- Process indexed searches in cancellable slices of at most 32 items or a soft 20 ms budget; publish complete rankings together and prioritize new input.
-- Check the scan time budget before every directory entry and avoid repeated redraws of unfinished matching work.
-- Show progress and accept cancellation while checking a retained download's checksum before any network request.
-- Translate new launcher/details/search-edit controls and Preferences search labels/keywords in German and Swedish; match accented Latin-1 case pairs.
-- Stage GUI and Shell update replacements with a persistent journal, checked backups and recovery on the next installer run. Preserve conflicting edits and block normal startup during unfinished updates.
-- Bring the Shell package inventory up to date and replace fixed startup waits with the resident readiness check.
+- Add a concise README introduction, shared first-run guidance, troubleshooting and optional-integration dependency references in the README and AmigaGuide.
 
-- Add automated Intermediate/Expert installation, initial cancellation and unavailable, full and write-protected destination checks in a private test volume.
-- Exercise typing during incremental indexing on a low-memory 68020 guest and record latency and memory limits.
-- Reconcile current validation status with completed checks and retain historical results with their original scope.
-- Automate the real packaged Novice Installer lifecycle in a disposable AmigaMac guest, including upgrades, both uninstall choices, retained settings and fresh defaults; record archive/source hashes and clean up the copied guest automatically.
+- Remove the unused Preferences catalogue window and test-only parser linkage; retire obsolete packaged test scripts and duplicated build-status documentation.
+
+- Use the shared acknowledged browser handoff for standard OpenURL bookmark commands; preserve custom URL command templates.
+- Distinguish Wikipedia DNS, connection, timeout, HTTPS, certificate, HTTP, storage and memory failures without disabling certificate verification.
+- Translate Wikipedia's window, Copy menu and handoff messages into German and Swedish.
+- Copy the full summary with source/licence attribution, or its article link, from the Copy menu.
+- Exercise partial summary creation and browser allocation failures, including cleanup and successful recovery.
+- Generate the downloader identification from the independent plugin version to prevent stale version strings.
+
+- Show Wikipedia summary loading progress, with Cancel, Retry and clear request errors.
+- Report browser handoff results and block repeated requests while a handoff is pending.
+- Add explicit native NetSurf and IBrowse tab handoffs, alongside Amelinium and Tachyon.
+- Fit Wikipedia summaries on narrow screens with wrapped text and scrollable attribution.
+- Adapt search-line spacing to the selected font and resized window.
+- Reduce repeated fuzzy matching work and clock checks during indexed searches.

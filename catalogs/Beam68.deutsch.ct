@@ -781,3 +781,47 @@ Indizierung abgeschlossen
 
 MSG_NOTIFY_INDEX_ERROR
 Indizierung unvollständig
+
+MSG_BROWSER_CANCELLED
+Warten auf Browser abgebrochen. Die Anfrage kann trotzdem noch geöffnet werden.
+;Browser wait cancelled. The request may still be opening.
+
+MSG_BROWSER_PENDING
+Eine frühere Browseranfrage wartet noch auf Antwort.
+;An earlier browser request is still awaiting a reply.
+
+MSG_BROWSER_CLOSED
+Browser wurde vor der Übergabe geschlossen. Erneut versuchen.
+;The browser closed before delivery. Try again.
+
+MSG_BROWSER_TIMEOUT
+Browser antwortet nicht. Die Anfrage kann trotzdem noch geöffnet werden.
+;Browser did not reply. The request may still be opening.
+
+MSG_BROWSER_PROFILE
+In OpenURL einen Befehl für neue Tabs dieses Browsers eintragen.
+;Set a new-tab command for this browser in OpenURL Prefs.
+
+MSG_BROWSER_UNAVAILABLE
+ARexx ist nicht verfügbar. Browser-Einstellungen prüfen.
+;ARexx is unavailable. Check the browser setup.
+
+MSG_BROWSER_SENT
+Link an laufenden Browser gesendet.
+;Link sent to the existing browser.
+
+MSG_BROWSER_REJECTED
+Browser lehnt Anfrage ab (Code %ld). OpenURL-Einstellungen prüfen.
+;Browser rejected request (code %ld). Check OpenURL Prefs.
+
+MSG_BROWSER_OPENING
+Link im Browser öffnen...
+;Opening link in browser...
+
+MSG_BROWSER_FAILED
+Link kann nicht geöffnet werden (Code %ld). URL-Befehl prüfen.
+;Cannot open the link (code %ld). Check the configured URL command.
+
+MSG_BROWSER_MEMORY
+Nicht genug Speicher für den Link. Andere Programme schließen und erneut versuchen.
+;Not enough memory to open the link. Close other programs and try again.

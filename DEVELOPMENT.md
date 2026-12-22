@@ -18,7 +18,7 @@ licensed operating-system files are not included.
 
 ## Checks
 
-`make host-test` runs 38 portable C programs plus Python checks. PHP CLI is
+`make host-test` runs the portable C programs and Python checks. PHP CLI is
 required for website rendering checks; set BEAM68_PHP if it is not on PATH. In a source-only
 checkout without built executables, use `BEAM68_SOURCE_ONLY=1 make host-test`.
 This mode checks package metadata with explicit fixtures; it does not certify
@@ -43,8 +43,22 @@ under build/. Run them only in an isolated AmigaOS test installation:
 - Beam68SlowHost provides a test-only DOPUS.1 port with one deliberately late
   reply. It executes no host commands and refuses to replace an existing port.
 
-See docs/TEST_PLAN.md for manual checks. A passing build or portable test does
-not establish behavior on every supported OS version or physical system.
+See [focused native automation](docs/NATIVE_AUTOMATION.md),
+[browser handoff checks](docs/BROWSER_HANDOFF.md),
+[Installer automation](docs/INSTALLER_AUTOMATION.md) and the
+[manual test plan](docs/TEST_PLAN.md) for native validation.
+
+Each run records its exact inputs, hashes and outcomes in its selected output
+directory. Those reports and publication receipts establish what was checked;
+a passing build does not certify every supported OS, physical input or a
+minimum-memory Amiga. Keep limitations and uncompleted checks with the run.
+[Host](docs/HOST_TEST_RESULTS.txt) and [native](docs/NATIVE_TEST_RESULTS.txt)
+records are dated historical evidence, not a current release approval.
+
+Physical 68000/minimum-memory systems, removed media, stalled filesystem handlers
+and third-party application variants need separate validation. Browser checks
+use local pages and do not establish live Wikipedia/network availability. Only
+claim a translated layout or browser version that was actually exercised.
 
 ## Stage and package
 
@@ -53,7 +67,7 @@ stages runtime files under a Beam68 subdrawer. It requires an explicit path or
 BEAM68_STAGE_DIR. Choose a separate destination for isolated tests.
 
 `python3 scripts/package-release.py` verifies native hashes and creates
-Beam68-0.1.zip beside the project, including source, runtime files and public-web.
+a versioned project ZIP beside the checkout, including source, runtime files and public-web.
 It does not publish a release or deploy the website. Build output under build/
 is excluded from release archives and ignored by Git.
 

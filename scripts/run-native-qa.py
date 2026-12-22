@@ -14,7 +14,7 @@ from release_support import runtime_files
 
 ROOT=Path(__file__).resolve().parents[1]
 PROGRAMS=('Beam68NotificationsQA','EightFeaturesQA','Beam68LauncherUIQA','Beam68ReadinessQA','ReadinessService',
-          'Beam68AminetCompletionQA','Beam68PerformanceQA','AminetHTTPFixture','AminetResumeQA','OpenWithReceiver')
+          'Beam68AminetCompletionQA','Beam68PerformanceQA','AminetHTTPFixture','AminetResumeQA','OpenWithReceiver','WikiQA')
 REPORTS={'notifications.log','launch.log','result.txt','cpu.txt','eight-features-proof.txt','launcher-features.log',
          'window-driver.log','preferences-features.log','preferences-200.log','preferences-256.log',
          'preferences-400.log','plugin-settings.log','aminet-resume-ui.log','aminet-resume-transport.log'}
@@ -53,6 +53,7 @@ def run(args):
             record['profile']={'cpu':'68020','extra_memory_mb':0,'width':640,'height':256,
                                'note':'Bundled base memory remains; actual available/total bytes are recorded by benchmark.'}
             definition.update(application='Builds:Beam68PerformanceQA',arguments=['lowend'])
+        if args.suite=='wikipedia':definition.update(application='Builds:WikiQA')
         path=work/'test.json';path.write_text(json.dumps(definition,indent=2)+'\n')
         (output/'test-definition.json').write_text(json.dumps(definition,indent=2)+'\n')
         command+=['--mount','Builds:'+str(inputs),'--test',str(path),'--output',str(guest)]
@@ -62,9 +63,9 @@ def run(args):
             if not path.is_file():continue
             if path.parent.name=='AutoRun' and path.name in REPORTS:shutil.copy2(path,output/path.name)
             elif path.parent==guest and path.suffix in ('.xml','.json'):shutil.copy2(path,output/path.name)
-        proof=output/('launch.log' if args.suite=='lowend' else 'eight-features-proof.txt')
+        proof=output/('eight-features-proof.txt' if args.suite=='features' else 'launch.log')
         text=proof.read_text(errors='replace') if proof.exists() else ''
-        marker='BENCH PASS items=2000' if args.suite=='lowend' else 'PASS: all feature checks completed.'
+        marker={'lowend':'BENCH PASS items=2000','wikipedia':'Wikipedia flow QA: PASS','features':'PASS: all feature checks completed.'}[args.suite]
         record['passed']=result.returncode==0 and marker in text and 'FAIL' not in text
     except (OSError,ValueError,subprocess.CalledProcessError) as error:
         record['error']=str(error)
@@ -78,7 +79,7 @@ def run(args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--suite',choices=('features','lowend'),default='features')
+    parser.add_argument('--suite',choices=('features','lowend','wikipedia'),default='features')
     parser.add_argument('--output',type=Path,required=True,help='New compact report directory')
     parser.add_argument('--launcher',type=Path,default=Path('/Applications/Amiga Workbench.app/Contents/MacOS/AmigaWorkbench'))
     parser.add_argument('--cc',default=os.environ.get('BEAM68_CC') or shutil.which('m68k-amigaos-gcc'))

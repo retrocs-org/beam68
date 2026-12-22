@@ -1,4 +1,4 @@
-# Beam68 0.7 Preferences
+# Beam68 0.8 Preferences (in development)
 
 Open Beam68Prefs from SYS:Prefs or press F5 in the launcher.
 
@@ -270,3 +270,27 @@ AmiNotis service, makes no network request to notify, and does not wait for a
 popup. Missing/busy services, queue overflow and delivery timeouts can drop
 notifications; there is no replay. AmiNotis controls presentation, rules and
 Do Not Disturb. Events can include package names and local paths.
+
+## Search-line and browser behavior in 0.8
+
+Result row spacing controls the list; it cannot shrink the search line below
+its full font height, caret and lower padding. Compact mode follows the same rule.
+Wikipedia requests OpenURL's new-window command for full articles. Map that
+command to a new tab in the selected browser's OpenURL profile, with the correct
+ARexx port. See the Wikipedia plugin README for an Amelinium profile example.
+
+The prompt width is measured with the selected font and shortens on narrow
+windows so long queries can scroll without overlapping it. Wikipedia's separate
+summary window has loading feedback, Cancel and Retry; Open article displays the
+OpenURL command result and guards against repeated pending requests. Its excerpt
+and attribution wrap and scroll on a 320x200 display.
+
+Native NetSurf, IBrowse, Amelinium and Tachyon use explicit new-tab requests in
+running browsers selected by the OpenURL profiles. Browser replies are checked;
+rejection or timeout does not launch another instance. See
+[BROWSER_HANDOFF.md](BROWSER_HANDOFF.md) for ports, setup and compatibility limits.
+
+Wikipedia's article language and UI language are separate: its menus and errors
+follow the system catalog. Copy > Summary preserves the displayed attribution;
+Copy > Article link copies only the URL. Standard OpenURL bookmark templates
+reuse the same browser profiles as Wikipedia. Custom templates are preserved.

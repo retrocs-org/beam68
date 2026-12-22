@@ -1,5 +1,6 @@
-Validation records below are dated historical snapshots. For current scope,
-read BUILD_STATUS.md and the newest dated entries at the end of this file.
+Validation records below are dated historical snapshots, not current release gates.
+Reproduce checks using NATIVE_AUTOMATION.md and record the exact tested inputs.
+Read the newest dated entries for their scope and unresolved limitations.
 
 Beam68 0.2 native checks — 14 November 2026
 
@@ -450,3 +451,124 @@ both uninstall modes, kept-settings reinstall, fresh defaults, Intermediate and
 Expert installation, destination preflight and real Shell rollback pass.
 ENV reload during promotion is accepted only for identical staged bytes.
 Report: outputs/testing/auto-notifications-installer-verified/.
+
+0.8 development — issues #1 and #2
+Nine-group feature suite: PASS. Query text is compared pixel for pixel with an
+unobstructed rendering of Amiga gypq, including header/body redraws, minimum row
+spacing and compact mode on 640x200/400 test screens. Category clicks remain
+aligned. Existing result, Preferences, transfer and notification checks pass.
+Official OpenURL 7.18 integration: six assertions PASS. A simulated numbered
+browser ARexx port receives NEWTAB plus the article URL; the browser launch
+command is not invoked while the port exists. Closing the port permits browser
+startup. Missing opener rejection passes. This tests the OpenURL contract, not
+actual Amelinium, AmiFire or Tachyon implementations. Correct browser port and
+new-tab commands must still be configured in OpenURL Preferences.
+Reports: outputs/testing/issues-1-2-features/ and issues-1-2-browser/.
+
+Beam68 0.8 development — polish validation scope
+PASS (earlier development build): nine-group feature suite, Topaz 9 and
+proportional Helvetica 15, minimum row spacing, accented query text, long query
+caret scrolling and 620/320-pixel resize checks.
+PASS (earlier Wikipedia build): immediate loading window, cancellation of the
+actual command, Retry, browser exit-code reporting, cleanup and 320x200 wrapping.
+PASS: 68020/no-extra-memory matcher benchmark; reports in
+outputs/testing/six-polish-baseline/ and outputs/testing/six-polish-performance/.
+PASS (initial acknowledged handoff): configured numbered port reuse and no
+second launch, with a correctly identified ARexx packet, plus closed-browser
+fallback and missing opener handling. Report: six-polish-browser-contract.
+Actual Tachyon 0.13.11-alfa retained its original tab in the earlier CLI OpenURL
+path. Actual Amelinium 2.0.8 accepted direct identified NEWTAB requests; its legacy
+OpenURL delivery difference led to the new acknowledged profile dispatcher.
+AmiFire 0.9.617 with its full package displayed the local HTTP fixture but exposed
+no compatible ARexx port. Report: six-polish-amifire-verified.
+These checks were pending at this checkpoint; the completed final browser and
+feature results follow below.
+
+0.8 development — final browser interface checks, 22 December 2026
+PASS: official OpenURL 7.18 contract with correctly identified ARexx packets,
+numbered port reuse, rejection reporting, cancellation without freeing receiver-
+owned messages, unanswered-request duplicate blocking, late reply cleanup,
+closed-browser fallback and missing-opener handling.
+Report: outputs/testing/six-polish-contract-resumed/.
+PASS: production handoffs to actual native NetSurf 3.12 build 7578, IBrowse 3.1
+demo, Amelinium 2.0.8 and Tachyon 0.13.11-alfa. Each loaded the second local HTTP
+page in the original task and retained the first page in its original tab.
+IBrowse may retain focus on the original tab according to its own preferences.
+Amelinium opens an additional Plugins tab on fresh startup; the test traverses
+that disposable startup tab before verifying the original page. Visual inspection
+also showed both fixture tabs present simultaneously. No desktop profile was used.
+Reports: six-polish-netsurf-cleanup/, six-polish-ibrowse-tabs/,
+six-polish-amelinium-retained3/ and six-polish-tachyon-final/.
+PASS: final Wikipedia flow fixture, including cancellation of a renamed command,
+concurrent-request rejection, immediate loading window, Retry, browser completion
+feedback, narrow-screen attribution and temporary-file cleanup.
+Report: outputs/testing/six-polish-wiki-resumed/.
+AmiFire 0.9.617 startup/protocol inventory passed earlier, but no compatible ARexx
+port was exposed; tab reuse remains unsupported for that tested build. Actual
+browser tests used 68060/128 MB and local pages; they do not certify physical
+input, live Wikipedia connectivity or minimum-memory browser operation.
+
+0.8 development — final font/catalog and feature matrix
+PASS: all nine native feature groups. Actual shipped German and Swedish catalogs
+loaded through locale.library; Topaz 9 and proportional Helvetica 15 preserved
+all query pixels with minimum spacing and compact mode. Accented text, long-query
+caret scrolling, 620/320-pixel resizing and category hit targets passed. Existing
+Preferences 640x200/256/400 layouts, plugin-settings, readiness, transfer and
+notification regressions passed too.
+Report: outputs/testing/six-polish-features-final/.
+
+0.8 development — final Wikipedia 0.11 confirmation and staging
+PASS: browser contract and full summary lifecycle after tightening bounded
+OpenURL profile validation. Reports: outputs/testing/six-polish-contract-version-final/
+and six-polish-wiki-version-retry/. One intervening guest stalled before Workbench
+startup and before the QA command ran; the fresh retry passed. Retained evidence
+of that boot failure is in six-polish-wiki-version-final/.
+The tested 79-file development runtime was byte-verified in Builds/Beam68, with
+the existing drawer/icon retained and the previous runtime backed up. No Installer
+QA package was staged, no release archive was created and no publication occurred.
+Report: outputs/testing/six-polish-staging/.
+
+0.8 development — six additional polish items
+PASS: actual bookmark launch reaches the shared acknowledged browser route without
+filesystem-locking its URL, blocks duplicates and recovers after rejection.
+PASS: worker creation, passive reply-port and ARexx allocation failures release
+request state; a subsequent handoff succeeds. No fallback browser is spawned.
+PASS: ten partial summary-acquisition stages clean up screen locks, gadgets,
+menus/windows and allow reopening, without accumulated allocation loss.
+PASS: actual German/Swedish catalog strings in narrow summary/Copy-menu layouts;
+full displayed summary and attribution copied byte-for-byte, separate article
+link copying, connection-specific errors, Retry/cancellation and generated
+User-Agent/plugin-version agreement. The nine-group feature suite passes too.
+Reports: outputs/testing/polish-six-bookmarks-debug/, polish-six-contract/,
+polish-six-wikipedia-translated/ and polish-six-features-final/.
+Fault hooks exist only in QA binaries. Native tests use disposable guests; they
+do not certify physical input or every third-party browser/OS combination.
+
+0.8 development — shared handoff browser matrix and development staging
+The refactored production handoff passed with actual NetSurf 3.12 build 7578,
+IBrowse 3.1 demo and Amelinium 2.0.8, reusing the original task and retaining its
+original page. Reports: outputs/testing/polish-six-netsurf-isolated/,
+polish-six-ibrowse/ and polish-six-amelinium/.
+The real-browser wrapper now explicitly requires isolated mode and lets destruction
+of the whole copied guest remove its private profiles. The initial NetSurf run
+passed the functional assertions but blocked during profile restoration in the
+external OpenURL runtime; the corrected isolated run completed successfully.
+The 79-file 0.8 development runtime was byte-verified in Builds with its existing
+drawer/icon preserved, a reversible backup and no Installer QA drawer left behind.
+Report: outputs/testing/polish-six-staging/. No release was published.
+
+Tachyon 0.13.11-alfa also passed the shared production route, including existing-
+task reuse and original-tab preservation. Report: outputs/testing/polish-six-tachyon/.
+All four final real-browser checks completed successfully.
+
+0.8 cleanup audit and icon-only project confirmation
+PASS: all nine native feature groups after removing the uncalled catalogue GUI
+and test-only preset/catalogue linkage from Preferences. Settings transactions,
+readiness and 640x200/256/400 Preferences layouts passed.
+PASS: actual icon-only project launch supplies its default tool with WBStartup
+arguments. The real SYS:System/Shell.info project is accepted and launched by
+Workbench without a Shell data file. Missing tool executables remain rejected,
+removing the project icon invalidates a cached entry, and missing-volume probes
+restore requester state. Raw executable checks still require the executable.
+This completes the previously pending icon-only behavioral validation.
+Report: outputs/testing/cleanup-audit-20261222/native/.

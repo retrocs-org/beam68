@@ -258,4 +258,15 @@ const char *const beam68_strings[BEAM68_STRING_COUNT]={
     "An update is unfinished. Run Install to recover the previous files before starting Beam68.", /* MSG_UPDATE_PENDING */
     "Indexing complete", /* MSG_NOTIFY_INDEX_OK */
     "Indexing incomplete", /* MSG_NOTIFY_INDEX_ERROR */
+    "Browser wait cancelled. The request may still be opening.", /* MSG_BROWSER_CANCELLED */
+    "An earlier browser request is still awaiting a reply.", /* MSG_BROWSER_PENDING */
+    "The browser closed before delivery. Try again.", /* MSG_BROWSER_CLOSED */
+    "Browser did not reply. The request may still be opening.", /* MSG_BROWSER_TIMEOUT */
+    "Set a new-tab command for this browser in OpenURL Prefs.", /* MSG_BROWSER_PROFILE */
+    "ARexx is unavailable. Check the browser setup.", /* MSG_BROWSER_UNAVAILABLE */
+    "Link sent to the existing browser.", /* MSG_BROWSER_SENT */
+    "Browser rejected request (code %ld). Check OpenURL Prefs.", /* MSG_BROWSER_REJECTED */
+    "Opening link in browser...", /* MSG_BROWSER_OPENING */
+    "Cannot open the link (code %ld). Check the configured URL command.", /* MSG_BROWSER_FAILED */
+    "Not enough memory to open the link. Close other programs and try again.", /* MSG_BROWSER_MEMORY */
 };

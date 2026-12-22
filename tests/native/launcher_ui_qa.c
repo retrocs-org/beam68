@@ -5,6 +5,9 @@
 #include "qa_window_driver.h"
 #include "../../src/aminotis_sdk/aminotis_wire.h"
 #include <stdio.h>
+#include <proto/locale.h>
+#include <clib/alib_protos.h>
+extern struct LocaleBase *LocaleBase;
 static int failures;
 static void search_features_qa(void);
 static void fresh_cache_refresh_qa(void);
@@ -91,6 +94,83 @@ static void qa_request_lifecycle(void)
     plugin_health_flush_ticks=0;rows_active=0;plugin_row_count=0;selection_lost=0;
 }
 
+static void query_header_qa(const char *sample)
+{
+    UBYTE reference[256*32];
+    int mode,x,y,width,height,reference_y,xx,yy,ok;
+    int saved_compact=compact_active,saved_spacing=cfg.row_spacing;
+    for(mode=0;mode<2;mode++) {
+        compact_active=mode;cfg.row_spacing=2;
+        strcpy(query,sample);query_cursor=(int)strlen(query);search_items();render();
+        x=query_input_left(window->RPort,window->Width-window->BorderLeft-window->BorderRight);y=window->BorderTop+6;
+        width=(int)TextLength(window->RPort,(STRPTR)query,strlen(query));height=window->RPort->TxHeight;
+        if(width>256 || height>32){check_ui(0,"Native query glyph fixture fits capture bounds");break;}
+        reference_y=result_top()+height+4;
+        SetAPen(window->RPort,palette.background);
+        RectFill(window->RPort,x,reference_y,x+width-1,reference_y+height-1);
+        SetAPen(window->RPort,palette.text);
+        draw_text(window->RPort,x,reference_y+(int)window->RPort->TxBaseline,query,width);
+        for(yy=0;yy<height;yy++)for(xx=0;xx<width;xx++)
+            reference[yy*width+xx]=(UBYTE)ReadPixel(window->RPort,x+xx,reference_y+yy);
+        render_parts(BEAM_RENDER_HEADER);render_parts(BEAM_RENDER_BODY);ok=1;
+        for(yy=0;yy<height;yy++)for(xx=0;xx<width;xx++)
+            if(reference[yy*width+xx]!=(UBYTE)ReadPixel(window->RPort,x+xx,y+yy))ok=0;
+        check_ui(ok,mode?"Compact query preserves every descender pixel through header/body redraws":
+            "Minimum row spacing preserves every query glyph pixel below the baseline");
+        check_ui(window->BorderTop+query_header_height()-1>y+height,
+            "Query caret and descenders have clear padding above the separator");
+    }
+    compact_active=saved_compact;cfg.row_spacing=saved_spacing;
+}
+
+static void query_font_matrix_qa(void)
+{
+    static const char *names[]={"topaz.font","helvetica.font"};
+    static const UWORD sizes[]={9,15};
+    struct TextFont *saved=window->RPort->Font,*font;int i,narrow,width,left,available;
+    struct TextAttr attr;char translated[2][80];int language;
+    static const char *languages[]={"deutsch","svenska"};
+    LocaleBase=(struct LocaleBase *)OpenLibrary("locale.library",38);
+    check_ui(LocaleBase!=NULL,"Open native catalog library");
+    for(language=0;language<2;language++){
+        struct Catalog *c=NULL;char path[160];
+        struct TagItem tags[]={{OC_Language,(ULONG)languages[language]},{TAG_DONE,0}};
+        snprintf(path,sizeof(path),"Builds:Beam68/catalogs/%s/Beam68.catalog",languages[language]);
+        if(LocaleBase)c=OpenCatalogA(NULL,(STRPTR)path,tags);
+        check_ui(c!=NULL,"Load shipped German/Swedish launcher catalog for font checks");
+        snprintf(translated[language],sizeof(translated[language]),"%s gypq",c?(char *)GetCatalogStr(c,MSG_CATEGORY_APPS,(STRPTR)"Apps"):"Apps");
+        if(c)CloseCatalog(c);
+    }
+    if(LocaleBase){CloseLibrary((struct Library *)LocaleBase);LocaleBase=NULL;}
+    DiskfontBase=OpenLibrary("diskfont.library",36);
+    check_ui(DiskfontBase!=NULL,"Open native font loader for the layout matrix");
+    if(!DiskfontBase)return;
+    for(i=0;i<2;i++){
+        memset(&attr,0,sizeof(attr));attr.ta_Name=(STRPTR)names[i];attr.ta_YSize=sizes[i];font=OpenDiskFont(&attr);
+        check_ui(font && font->tf_YSize==sizes[i],i?"Open proportional Helvetica 15":"Open larger Topaz 9");
+        if(!font)continue;
+        printf("FONT name=%s height=%u proportional=%d\n",names[i],font->tf_YSize,(font->tf_Flags&FPF_PROPORTIONAL)!=0);
+        SetFont(window->RPort,font);
+        for(narrow=0;narrow<2;narrow++){
+            SizeWindow(window,(narrow?320:620)-window->Width,0);Delay(3);
+            for(language=0;language<2;language++)query_header_qa(translated[language]);
+            query_header_qa("S\366k gypq \344\366\345");
+            memset(query,'W',sizeof(query)-1);query[sizeof(query)-1]=0;query_cursor=(int)strlen(query);query_view_start=0;search_items();render();
+            width=window->Width-window->BorderLeft-window->BorderRight;left=query_input_left(window->RPort,width);
+            available=window->Width-window->BorderRight-left-12;
+            check_ui(left>=window->BorderLeft+8+TextLength(window->RPort,(STRPTR)query_prompt(window->RPort,width),strlen(query_prompt(window->RPort,width)))+8,
+                "Font-measured prompt leaves a clear gap before the query");
+            check_ui(query_view_start>0 && TextLength(window->RPort,(STRPTR)(query+query_view_start),query_cursor-query_view_start)<=available-6,
+                "Long query keeps its caret inside the resized input field");
+            query_cursor=0;render_parts(BEAM_RENDER_HEADER);
+            check_ui(query_view_start==0,"Moving the caret back reveals the beginning after resize");
+        }
+        SetFont(window->RPort,saved);CloseFont(font);
+    }
+    SizeWindow(window,620-window->Width,0);Delay(3);query_view_start=0;
+    CloseLibrary(DiskfontBase);DiskfontBase=NULL;
+}
+
 static void screen_ui(int height,int compact)
 {
     struct Screen *test_screen;
@@ -104,6 +184,8 @@ static void screen_ui(int height,int compact)
     check_ui(window!=NULL,"Open native launcher window");if(!window){CloseScreen(test_screen);return;}
     compact_active=compact;palette.text=1;palette.background=0;palette.fill=3;
     palette.fill_text=2;palette.shadow=1;cfg.icon_preview=0;cfg.detailed_rows=1;
+    query_header_qa("Amiga gypq");
+    if(height>=400)query_font_matrix_qa();
     strcpy(query,"Editor");query_cursor=6;search_items();render();
     check_ui(result_count==2,"Initial query has app and file matches");
     {char suggested[121];
@@ -120,7 +202,7 @@ static void screen_ui(int height,int compact)
     check_ui(detailed_results()==!compact,"Detailed rows and compact fallback");
     check_ui(beam_hit_result(top+stride+1,top,stride,bottom,2)==1,"Second row hit uses rendered stride");
     send_ui(IDCMP_MOUSEBUTTONS,SELECTDOWN,window->BorderLeft+6+(window->Width-window->BorderLeft-window->BorderRight-12)/5+4,
-        window->BorderTop+lh+8);
+        window->BorderTop+query_header_height()+4);
     check_ui(!strcmp(query,"app:Editor") && result_count==1 && items[results[0]].kind==BEAM_ITEM_WORKBENCH,"Apps category filters without losing query");
     send_ui(IDCMP_RAWKEY,RAW_TAB,0,0);
     check_ui(action_menu && action_count>=4,"Tab opens applicable action menu");
@@ -487,6 +569,98 @@ static void manual_notifications_qa(void)
     beam_notifications_close();Forbid();RemPort(port);Permit();DeleteMsgPort(port);cfg.dir_count=dirs;
 }
 
+static void icon_only_projects_qa(void)
+{
+    const char *path="T:Beam68IconOnlyQA",*orphan="T:Beam68OrphanToolQA";
+    struct DiskObject *icon=GetDiskObject((STRPTR)"Builds:Beam68/Install");
+    struct Process *process=(struct Process *)FindTask(NULL);APTR saved_window_ptr=process->pr_WindowPtr;
+    char *original_tool;UBYTE original_type;BPTR lock;int index,ticks,ok=0;FILE *file;char text[340];
+    check_ui(icon!=NULL,"Read project icon fixture");if(!icon)return;
+    original_tool=icon->do_DefaultTool;original_type=icon->do_Type;
+    icon->do_Type=WBPROJECT;icon->do_DefaultTool=(STRPTR)"Builds:OpenWithReceiver";
+    check_ui(PutDiskObject((STRPTR)path,icon),"Create icon-only Workbench project");
+    icon->do_Type=WBTOOL;check_ui(PutDiskObject((STRPTR)orphan,icon),"Create orphan tool icon negative fixture");
+    icon->do_DefaultTool=original_tool;icon->do_Type=original_type;FreeDiskObject(icon);
+    lock=quiet_lock(path);check_ui(!lock,"Project intentionally has no separate data file");if(lock)UnLock(lock);
+    check_ui(available_launch_target(path,BEAM_ITEM_WORKBENCH) && available_launch_target(path,BEAM_ITEM_FILE),
+        "Icon-only projects pass indexed and file/plugin Workbench availability checks");
+    check_ui(!available_result(path) && !available_launch_target(path,BEAM_ITEM_SHELL),
+        "Raw executable checks do not substitute a project icon");
+    check_ui(!available_launch_target(orphan,BEAM_ITEM_WORKBENCH),"Missing tool executable remains unavailable despite its orphan icon");
+    check_ui(!available_launch_target("Beam68MissingIconVolumeQA:Missing",BEAM_ITEM_WORKBENCH) &&
+        process->pr_WindowPtr==saved_window_ptr,"Missing-volume icon probe suppresses requesters and restores process state");
+    beam_index_clear(&beam_index);index=index_add(path,BEAM_ITEM_WORKBENCH,BEAM_ROOT_NONE);
+    result_count=1;results[0]=index;selected=0;args_item=-1;help_mode=ext_active=rows_active=browse_active=selection_lost=0;
+    action_mode=BEAM_ACTION_LAUNCH;plugin_discovery=-1;cfg.history=0;strcpy(query,"Icon only fixture");
+    DeleteFile((STRPTR)"T:Beam68OpenWithQA.txt");launch_selected();
+    for(ticks=0;ticks<250 && !ok;ticks++){
+        file=fopen("T:Beam68OpenWithQA.txt","r");if(file){text[0]=0;fgets(text,sizeof(text),file);ok=!strncmp(text,"PASS",4);fclose(file);}if(!ok)Delay(1);
+    }
+    check_ui(ok,"Actual launcher opens an icon-only project's default tool with WBStartup arguments");
+    DeleteFile((STRPTR)"T:Beam68IconOnlyQA.info");DeleteFile((STRPTR)"T:Beam68OrphanToolQA.info");DeleteFile((STRPTR)"T:Beam68OpenWithQA.txt");
+    check_ui(!available_launch_target(path,BEAM_ITEM_WORKBENCH),"Removing the project icon makes a cached icon-only entry unavailable");
+    lock=quiet_lock("SYS:System/Shell");
+    if(!lock){
+        check_ui(available_launch_target("SYS:System/Shell",BEAM_ITEM_WORKBENCH),"Real system Shell.info is accepted without a Shell file");
+        check_ui(workbench_open("SYS:System/Shell",BEAM_ITEM_WORKBENCH),"Workbench accepts the real Shell icon-only project launch");
+    }else{UnLock(lock);check_ui(available_launch_target("SYS:System/Shell",BEAM_ITEM_WORKBENCH),"System Shell file is available");}
+}
+
+static struct Library *BookmarkOpenURLBase;
+#define OpenURLBase BookmarkOpenURLBase
+#include <proto/openurl.h>
+#undef OpenURLBase
+static void bookmark_browser_qa(void)
+{
+    struct URL_Prefs prefs,*original;struct URL_BrowserNode profile;
+    struct TagItem no_save[]={{URL_SetPrefs_Save,FALSE},{TAG_DONE,0}};
+    struct MsgPort *port;struct RexxMsg *message=NULL;int ticks;
+    BookmarkOpenURLBase=OpenLibrary("Builds:openurl.library",7);
+    RexxSysBase=(struct RxsLib *)OpenLibrary("rexxsyslib.library",0);
+    check_ui(BookmarkOpenURLBase && RexxSysBase,"Open official runtime for production bookmark launch");
+    if(!BookmarkOpenURLBase || !RexxSysBase)return;
+#define OpenURLBase BookmarkOpenURLBase
+    original=URL_GetPrefsA(NULL);if(!original){check_ui(0,"Snapshot private browser profile");return;}
+    memset(&prefs,0,sizeof(prefs));memset(&profile,0,sizeof(profile));
+    prefs.up_Version=PREFS_VERSION;prefs.up_DefLaunch=TRUE;
+    NewList((struct List *)&prefs.up_BrowserList);NewList((struct List *)&prefs.up_MailerList);NewList((struct List *)&prefs.up_FTPList);
+    strcpy(profile.ubn_Name,"Bookmark fixture");strcpy(profile.ubn_Port,"BEAM_BOOKMARK_BROWSER");
+    strcpy(profile.ubn_Path,"C:Echo >AutoRun:unexpected-browser-launch.txt %u");strcpy(profile.ubn_OpenURLWCmd,"NEWTAB %u");
+    AddTail((struct List *)&prefs.up_BrowserList,(struct Node *)&profile);
+    check_ui(URL_SetPrefsA(&prefs,no_save),"Configure disposable bookmark browser profile");
+    port=CreateMsgPort();if(!port){check_ui(0,"Create bookmark receiver");goto restore;}
+    port->mp_Node.ln_Name=(STRPTR)"BEAM_BOOKMARK_BROWSER.1";Forbid();AddPort(port);Permit();
+    beam_index_free(&beam_index);beam_index_init(&beam_index,64);
+    index_add("https://example.test/first",BEAM_ITEM_BOOKMARK,BEAM_ROOT_NONE);
+    result_count=1;results[0]=0;selected=0;args_item=-1;rows_active=browse_active=help_mode=selection_lost=0;
+    action_mode=BEAM_ACTION_LAUNCH;plugin_discovery=-1;cfg.history=0;
+    strcpy(cfg.url_command,"Builds:OpenURL \"{url}\"");strcpy(query,"bookmark fixture");
+    launch_selected();
+    check_ui(browser_job && browser_job->worker,"Bookmark launches without treating its URL as a filesystem path");
+    launch_selected();check_ui(browser_job && strstr(status,"awaiting"),"Pending bookmark handoff blocks duplicate launch");
+    for(ticks=0;ticks<500 && !message;ticks++){message=(struct RexxMsg *)GetMsg(port);if(!message)Delay(1);}
+    check_ui(message && IsRexxMsg(message) && !strcmp((char *)message->rm_Args[0],"NEWTAB https://example.test/first"),
+        "Production bookmark dispatch uses the shared acknowledged new-tab route");
+    if(message){message->rm_Result1=10;message->rm_Result2=0;ReplyMsg((struct Message *)message);message=NULL;}
+    for(ticks=0;ticks<500 && browser_job;ticks++){browser_poll();if(browser_job)Delay(1);}
+    printf("BOOKMARK rejection job=%p done=%d result=%ld notice=%s status=%s\n",(void *)browser_job,browser_job?browser_job->done:-1,browser_job?browser_job->result:-1,browser_job?browser_job->notice:"none",status);
+    check_ui(!browser_job && strstr(status,"rejected"),"Bookmark rejection is reported and releases the active job");
+    launch_selected();
+    for(ticks=0;ticks<500 && !message;ticks++){message=(struct RexxMsg *)GetMsg(port);if(!message)Delay(1);}
+    if(message){message->rm_Result1=0;message->rm_Result2=0;ReplyMsg((struct Message *)message);message=NULL;}
+    for(ticks=0;ticks<500 && browser_job;ticks++){browser_poll();if(browser_job)Delay(1);}
+    printf("BOOKMARK success job=%p status=%s\n",(void *)browser_job,status);
+    check_ui(!browser_job && strstr(status,"Link sent"),"Bookmark can be retried successfully after a failed handoff");
+    {BPTR lock=Lock((STRPTR)"AutoRun:unexpected-browser-launch.txt",ACCESS_READ);check_ui(!lock,"Bookmark never starts another browser when a running profile accepts delivery");if(lock)UnLock(lock);}
+    if(browser_job){beam_command_close(browser_job);FreeVec(browser_job);browser_job=NULL;}beam_browser_cleanup();
+    Forbid();RemPort(port);Permit();DeleteMsgPort(port);
+restore:
+    URL_SetPrefsA(original,no_save);URL_FreePrefsA(original,NULL);
+#undef OpenURLBase
+    CloseLibrary(BookmarkOpenURLBase);BookmarkOpenURLBase=NULL;
+    CloseLibrary((struct Library *)RexxSysBase);RexxSysBase=NULL;
+}
+
 static int ui_qa_main(int argc,char **argv)
 {
     (void)argc;(void)argv;
@@ -500,10 +674,13 @@ static int ui_qa_main(int argc,char **argv)
     if(!beam_index_init(&beam_index,64))return 20;
     index_add("SYS:Tools/Editor",BEAM_ITEM_WORKBENCH,BEAM_ROOT_NONE);
     index_add("Work:Documents/Editor.txt",BEAM_ITEM_FILE,BEAM_ROOT_NONE);
+    if(argc>1 && !strcmp(argv[1],"browser")){bookmark_browser_qa();goto cleanup;}
     screen_ui(200,1);screen_ui(400,0);
     qa_incremental_index();
     qa_package_cache();qa_visual_reload();qa_offline_volume();
     manual_notifications_qa();
+    icon_only_projects_qa();
+cleanup:
     check_ui(1,"Begin native QA cleanup");
     beam_index_free(&beam_index);check_ui(1,"Index released");cleanup_timer();check_ui(1,"Timer released");
     if(WorkbenchBase)CloseLibrary(WorkbenchBase);

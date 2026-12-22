@@ -580,3 +580,36 @@ Indexing complete
 
 MSG_NOTIFY_INDEX_ERROR (255//)
 Indexing incomplete
+
+MSG_BROWSER_CANCELLED (256//)
+Browser wait cancelled. The request may still be opening.
+
+MSG_BROWSER_PENDING (257//)
+An earlier browser request is still awaiting a reply.
+
+MSG_BROWSER_CLOSED (258//)
+The browser closed before delivery. Try again.
+
+MSG_BROWSER_TIMEOUT (259//)
+Browser did not reply. The request may still be opening.
+
+MSG_BROWSER_PROFILE (260//)
+Set a new-tab command for this browser in OpenURL Prefs.
+
+MSG_BROWSER_UNAVAILABLE (261//)
+ARexx is unavailable. Check the browser setup.
+
+MSG_BROWSER_SENT (262//)
+Link sent to the existing browser.
+
+MSG_BROWSER_REJECTED (263//)
+Browser rejected request (code %ld). Check OpenURL Prefs.
+
+MSG_BROWSER_OPENING (264//)
+Opening link in browser...
+
+MSG_BROWSER_FAILED (265//)
+Cannot open the link (code %ld). Check the configured URL command.
+
+MSG_BROWSER_MEMORY (266//)
+Not enough memory to open the link. Close other programs and try again.

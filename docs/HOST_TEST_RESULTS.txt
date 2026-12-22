@@ -1,5 +1,6 @@
-Validation records below are dated historical snapshots. For current scope,
-read BUILD_STATUS.md and the newest dated entries at the end of this file.
+Validation records below are dated historical snapshots, not current release gates.
+Reproduce checks using ../DEVELOPMENT.md#checks and record the exact tested inputs.
+Read the newest dated entries for their scope and unresolved limitations.
 
 gcc -std=c89 -O2 -Wall -Wextra -Werror -Iinclude -o build/test_core tests/test_core.c src/matcher.c src/calc_engine.c src/protocol.c
 ./build/test_core
@@ -175,3 +176,40 @@ occupied staging/backup protection. GUI and Shell fresh-settings guards and
 review-script isolation pass. Strict native build of 23 binaries and provenance
 verification pass. No bundled plugin implementation changed.
 Report: outputs/testing/auto-notifications-validation/.
+
+0.8 development — issues #1 and #2
+Full host suite: PASS, including independent plugin versions, catalogs, guide
+links, public website rendering/metadata, source checks and 69 release-tool cases
+(one expected skip). Strict native build of 23 binaries/provenance: PASS.
+Wikipedia plugin and website metadata identify plugin version 0.8.
+Report: outputs/testing/issues-1-2-validation/.
+
+Beam68 0.8 development — browser and UI polish
+PASS: full make host-test, including browser command templates, numbered ports,
+      custom profile expansion/bounds, all existing portable C/Python suites,
+      website metadata, path case, catalogs, plugin versions and release dry runs.
+PASS: strict m68000 rebuild of 23 binaries and source/binary provenance.
+PASS: 100,000 deterministic matcher comparisons preserve scores and highlighting.
+Native browser/final regression validation remains separately tracked in
+the dated native results; this host result does not establish real browser compatibility.
+
+0.8 development — final browser compatibility checks
+The complete host suite passed with Wikipedia 0.11, including browser command
+selection/expansion, unchanged matching scores/highlights, independent plugin
+versions, native provenance, public source hygiene, translations, guides and
+rendered website metadata. The 69 release-tool cases passed with one expected
+skip. Strict m68000 builds passed for all 23 packaged native binaries and the
+optional browser/summary QA tools. Reports: outputs/testing/six-polish-host-final/.
+
+0.8 development — six additional polish items
+The complete host suite passed, including standard/custom URL-template semantics,
+curl exit categories, catalog generation and all 807 translated strings, plugin
+version/source consistency, website metadata and 69 release-tool cases (one
+expected skip). Strict native compilation passed all 23 packaged binaries.
+Evidence: outputs/testing/polish-six-host/.
+
+0.8 icon-only Workbench project correction
+PASS: strict build of all 23 native runtime binaries and the complete host suite,
+including 69 release-tool cases with one expected skip. The 79-file development
+runtime was byte-verified in Builds. Native behavioral validation is pending the
+current desktop session becoming available. Evidence: icon-only-projects-host/.

@@ -302,3 +302,235 @@ Aminet-Download abgeschlossen
 
 PLMSG_DOWNLOAD_NOTIFY_ERROR
 Aminet-Download fehlgeschlagen
+
+PLMSG_WIKI_TOOL
+In Wikipedia-Einstellungen den vollen curl-Pfad angeben.
+;Set a full curl executable path in Wikipedia Settings.
+
+PLMSG_WIKI_TEMP
+Temporäres Wikipedia-Verzeichnis kann nicht erstellt werden.
+;Cannot create a temporary Wikipedia download drawer.
+
+PLMSG_WIKI_LONG
+Wikipedia-Suche zu lang; weniger Wörter verwenden.
+;Wikipedia search is too long; try fewer words.
+
+PLMSG_WIKI_START
+Wikipedia-Download kann nicht gestartet werden.
+;Cannot start the Wikipedia downloader.
+
+PLMSG_WIKI_CANCELLED
+Wikipedia-Anfrage abgebrochen.
+;Wikipedia request cancelled.
+
+PLMSG_WIKI_NETWORK
+Wikipedia-Anfrage fehlgeschlagen. Verbindung und curl-Pfad prüfen, dann erneut versuchen.
+;Wikipedia request failed. Check the connection and curl path, then Retry.
+
+PLMSG_WIKI_DNS
+Wikipedia oder Proxy nicht gefunden. DNS und Netzwerk prüfen, dann erneut versuchen.
+;Cannot resolve Wikipedia or the proxy. Check DNS and network settings, then Retry.
+
+PLMSG_WIKI_CONNECT
+Keine Verbindung zu Wikipedia. Netzwerk oder Proxy prüfen, dann erneut versuchen.
+;Cannot connect to Wikipedia. Check the network or proxy, then Retry.
+
+PLMSG_WIKI_TIMEOUT
+Zeitüberschreitung bei Wikipedia. Verbindung prüfen, dann erneut versuchen.
+;Wikipedia request timed out. Check the connection, then Retry.
+
+PLMSG_WIKI_TLS
+HTTPS-Verbindung fehlgeschlagen. curl und AmiSSL prüfen, dann erneut versuchen.
+;Cannot establish HTTPS. Check curl and AmiSSL support, then Retry.
+
+PLMSG_WIKI_CERT
+Zertifikatprüfung fehlgeschlagen. Uhr und CA-Zertifikate prüfen; Prüfung eingeschaltet lassen.
+;Certificate verification failed. Check the clock and CA certificates; keep verification enabled.
+
+PLMSG_WIKI_HTTP
+Wikipedia meldet einen HTTP-Fehler. Seite eventuell nicht verfügbar; später erneut versuchen.
+;Wikipedia returned an HTTP error. The page may be unavailable; try again later.
+
+PLMSG_WIKI_WRITE
+Antwort kann nicht gespeichert werden. Platz und Zugriff auf T: prüfen, dann erneut versuchen.
+;Cannot save the response. Check free space and access to T:, then Retry.
+
+PLMSG_WIKI_MEMORY
+Nicht genug Speicher für die Anfrage. Andere Programme schließen, dann erneut versuchen.
+;Not enough memory for the request. Close other programs, then Retry.
+
+PLMSG_WIKI_SIZE
+Wikipedia-Antwort überschreitet 64 KB. Eine genauere Suche versuchen.
+;Wikipedia response exceeds the 64 KB limit. Try a more specific search.
+
+PLMSG_WIKI_RESPONSE
+Wikipedia-Antwort ungültig oder zu groß. Anfrage erneut versuchen.
+;Wikipedia returned an invalid or oversized response. Retry the request.
+
+PLMSG_WIKI_INVALID
+Ungültiger Wikipedia-Artikel.
+;Invalid Wikipedia article.
+
+PLMSG_WIKI_OOM
+Nicht genug Speicher für Wikipedia.
+;Not enough memory to open Wikipedia.
+
+PLMSG_WIKI_ALREADY
+Eine Wikipedia-Zusammenfassung ist bereits offen. Vor einer weiteren schließen.
+;A Wikipedia summary is already open. Close it before opening another.
+
+PLMSG_WIKI_OPEN_FAILED
+Wikipedia-Fenster kann nicht geöffnet werden.
+;Cannot open the Wikipedia summary window.
+
+PLMSG_WIKI_OPEN_ARTICLE
+Artikel öffnen
+;Open article
+
+PLMSG_WIKI_OPEN
+Öffnen
+;Open
+
+PLMSG_WIKI_RETRY
+Erneut
+;Retry
+
+PLMSG_WIKI_CANCEL
+Abbruch
+;Cancel
+
+PLMSG_WIKI_CLOSE
+Schließen
+;Close
+
+PLMSG_WIKI_COPY
+Kopieren
+;Copy
+
+PLMSG_WIKI_COPY_SUMMARY
+Zusammenfassung
+;Summary
+
+PLMSG_WIKI_COPY_LINK
+Artikellink
+;Article link
+
+PLMSG_WIKI_COPIED_SUMMARY
+Zusammenfassung und Quellenangabe kopiert.
+;Summary and attribution copied.
+
+PLMSG_WIKI_COPIED_LINK
+Artikellink kopiert.
+;Article link copied.
+
+PLMSG_WIKI_COPY_FAILED
+Zwischenablage konnte nicht aktualisiert werden.
+;Could not update the clipboard.
+
+PLMSG_WIKI_TITLE_LOADING
+Wikipedia - Zusammenfassung laden...
+;Wikipedia - Loading summary...
+
+PLMSG_WIKI_LOADING_BODY
+Wikipedia-Zusammenfassung laden...\n\nAbbruch beendet diese Anfrage.
+;Loading Wikipedia summary...\n\nCancel stops this request.
+
+PLMSG_WIKI_LOADING
+Zusammenfassung laden...
+;Loading summary...
+
+PLMSG_WIKI_ACK
+Wikipedia-Zusammenfassung wird geladen.
+;Wikipedia summary loading.
+
+PLMSG_WIKI_START_FAILED
+Anfrage kann nicht starten. Wikipedia-Einstellungen prüfen, dann erneut versuchen.
+;Cannot start request. Check Wikipedia Settings, then Retry.
+
+PLMSG_WIKI_CANCELLING
+Anfrage abbrechen...
+;Cancelling request...
+
+PLMSG_WIKI_OPENING
+Artikel im Browser öffnen...
+;Opening article in browser...
+
+PLMSG_WIKI_OPENER
+OpenURL kann nicht starten. Programmpfad in Wikipedia-Einstellungen prüfen.
+;Cannot start OpenURL. Check the executable in Wikipedia Settings.
+
+PLMSG_WIKI_ATTRIBUTION
+%s\n\n%s\n\nQuelle: Wikipedia-Autoren\n%s\nText: CC BY-SA 4.0\nhttps://creativecommons.org/licenses/by-sa/4.0/\nAuszug gekürzt; nicht darstellbare Zeichen ersetzt.
+;%s\n\n%s\n\nSource: Wikipedia contributors\n%s\nText: CC BY-SA 4.0\nhttps://creativecommons.org/licenses/by-sa/4.0/\nExcerpt shortened; unsupported display characters replaced.
+
+PLMSG_WIKI_LOADED
+Zusammenfassung geladen. Öffnen zeigt den ganzen Artikel im Browser.
+;Summary loaded. Open reads the full article in your browser.
+
+PLMSG_WIKI_NO_SUMMARY
+Für diesen Treffer ist keine Zusammenfassung verfügbar.
+;No article summary is available for this result.
+
+PLMSG_WIKI_FAILED
+Anfrage fehlgeschlagen oder keine Zusammenfassung. Erneut versuchen oder schließen.
+;Request failed or no summary available. Retry or Close.
+
+PLMSG_WIKI_BROWSER_FAILED
+OpenURL fehlgeschlagen (Code %ld). OpenURL-Einstellungen prüfen.
+;OpenURL failed (code %ld). Check OpenURL Prefs.
+
+PLMSG_WIKI_SENT
+Artikel an Browser gesendet.
+;Article sent to browser.
+
+PLMSG_WIKI_LANGUAGE
+Ungültige Wikipedia-Sprache.
+;Invalid Wikipedia language.
+
+PLMSG_WIKI_NUMBER
+Ungültige Wikipedia-Artikelnummer.
+;Invalid Wikipedia article number.
+
+PLMSG_WIKI_USAGE
+wiki:Amiga eingeben, Treffer wählen und für die Zusammenfassung erneut Eingabe drücken.
+;Use wiki:Amiga, select a result, then Enter again for its summary.
+
+PLMSG_WIKI_SEARCH_INVALID
+Wikipedia-Suche ist zu lang oder ungültig.
+;Wikipedia search is too long or invalid.
+
+PLMSG_WIKI_NO_RESULTS
+Keine passenden Wikipedia-Artikel gefunden. Andere Suche versuchen.
+;No matching Wikipedia articles found. Try another search.
+
+PLMSG_BROWSER_CANCELLED
+Warten auf Browser abgebrochen. Die Anfrage kann trotzdem noch geöffnet werden.
+;Browser wait cancelled. The request may still be opening.
+
+PLMSG_BROWSER_PENDING
+Eine frühere Browseranfrage wartet noch auf Antwort.
+;An earlier browser request is still awaiting a reply.
+
+PLMSG_BROWSER_CLOSED
+Browser wurde vor der Übergabe geschlossen. Erneut versuchen.
+;The browser closed before delivery. Try again.
+
+PLMSG_BROWSER_TIMEOUT
+Browser antwortet nicht. Die Anfrage kann trotzdem noch geöffnet werden.
+;Browser did not reply. The request may still be opening.
+
+PLMSG_BROWSER_PROFILE
+In OpenURL einen Befehl für neue Tabs dieses Browsers eintragen.
+;Set a new-tab command for this browser in OpenURL Prefs.
+
+PLMSG_BROWSER_UNAVAILABLE
+ARexx ist nicht verfügbar. Browser-Einstellungen prüfen.
+;ARexx is unavailable. Check the browser setup.
+
+PLMSG_BROWSER_SENT
+Link an laufenden Browser gesendet.
+;Link sent to the existing browser.
+
+PLMSG_BROWSER_REJECTED
+Browser lehnt Anfrage ab (Code %ld). OpenURL-Einstellungen prüfen.
+;Browser rejected request (code %ld). Check OpenURL Prefs.

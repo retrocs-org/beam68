@@ -781,3 +781,47 @@ Indexeringen klar
 
 MSG_NOTIFY_INDEX_ERROR
 Indexeringen ofullständig
+
+MSG_BROWSER_CANCELLED
+Väntan på webbläsaren avbruten. Förfrågan kan fortfarande öppnas.
+;Browser wait cancelled. The request may still be opening.
+
+MSG_BROWSER_PENDING
+En tidigare webbläsarförfrågan väntar fortfarande på svar.
+;An earlier browser request is still awaiting a reply.
+
+MSG_BROWSER_CLOSED
+Webbläsaren stängdes före överföringen. Försök igen.
+;The browser closed before delivery. Try again.
+
+MSG_BROWSER_TIMEOUT
+Webbläsaren svarade inte. Förfrågan kan fortfarande öppnas.
+;Browser did not reply. The request may still be opening.
+
+MSG_BROWSER_PROFILE
+Ange ett kommando för ny flik för denna webbläsare i OpenURL.
+;Set a new-tab command for this browser in OpenURL Prefs.
+
+MSG_BROWSER_UNAVAILABLE
+ARexx är inte tillgängligt. Kontrollera webbläsarens inställningar.
+;ARexx is unavailable. Check the browser setup.
+
+MSG_BROWSER_SENT
+Länken har skickats till den öppna webbläsaren.
+;Link sent to the existing browser.
+
+MSG_BROWSER_REJECTED
+Webbläsaren avvisade förfrågan (kod %ld). Kontrollera OpenURL.
+;Browser rejected request (code %ld). Check OpenURL Prefs.
+
+MSG_BROWSER_OPENING
+Öppnar länken i webbläsaren...
+;Opening link in browser...
+
+MSG_BROWSER_FAILED
+Kan inte öppna länken (kod %ld). Kontrollera URL-kommandot.
+;Cannot open the link (code %ld). Check the configured URL command.
+
+MSG_BROWSER_MEMORY
+Minnet räcker inte för att öppna länken. Stäng andra program och försök igen.
+;Not enough memory to open the link. Close other programs and try again.
